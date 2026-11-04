@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { waLink } from '../config.js';
+import { waLink } from '../config';
 
 const AGENDA_LINK = waLink('Hola, quisiera agendar una hora.');
 
-const LINKS = [
+const LINKS: [string, string, boolean?][] = [
   ['#servicios', 'Servicios'],
   ['#trabajos', 'Trabajos'],
   [AGENDA_LINK, 'Agenda', true],

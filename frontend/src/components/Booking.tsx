@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import Calendar from './Calendar.jsx';
-import { SERVICE_NAMES } from './Services.jsx';
-import { WhatsAppIcon } from './Icons.jsx';
-import { CONFIG, waLink } from '../config.js';
-import { load, save } from '../storage.js';
-import { SLOTS, formatLong, isSlotAvailable, searchAvailability, toKey } from '../schedule.js';
+import Calendar from './Calendar';
+import { SERVICE_NAMES } from './Services';
+import { WhatsAppIcon } from './Icons';
+import { CONFIG, waLink } from '../config';
+import { load, save } from '../storage';
+import { SLOTS, formatLong, isSlotAvailable, searchAvailability, toKey } from '../schedule';
 
 const STORAGE_KEY = 'jsc_bookings';
 const EMPTY = { name: '', phone: '', car: '', plate: '', service: '', notes: '' };
@@ -12,13 +12,13 @@ const EMPTY = { name: '', phone: '', car: '', plate: '', service: '', notes: '' 
 export default function Booking() {
   const [bookings, setBookings] = useState(() => load(STORAGE_KEY, []));
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const [date, setDate] = useState(null);
+  const [date, setDate] = useState<any>(null);
   const [time, setTime] = useState('');
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [searchHour, setSearchHour] = useState('');
-  const [results, setResults] = useState(null);
-  const [confirmed, setConfirmed] = useState(null);
+  const [results, setResults] = useState<any>(null);
+  const [confirmed, setConfirmed] = useState<any>(null);
 
   const slotStates = useMemo(
     () => (date ? SLOTS.map((t) => ({ t, ok: isSlotAvailable(date, t, bookings) })) : []),
@@ -149,7 +149,7 @@ export default function Booking() {
                   </select>
                 </label>
                 <label className="form__full">Comentario (opcional)
-                  <textarea name="notes" rows="3" value={form.notes} onChange={update} placeholder="Cuéntanos qué le pasa a tu auto" />
+                  <textarea name="notes" rows={3} value={form.notes} onChange={update} placeholder="Cuéntanos qué le pasa a tu auto" />
                 </label>
               </div>
               {error && <p className="form__error" role="alert">{error}</p>}

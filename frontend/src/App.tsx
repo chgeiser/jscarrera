@@ -1,23 +1,16 @@
-import Header from './components/Header.jsx';
-import Hero from './components/Hero.jsx';
-import Services from './components/Services.jsx';
-import Trabajos from './components/Trabajos.jsx';
-import Contact from './components/Contact.jsx';
-import Footer from './components/Footer.jsx';
-import WhatsAppFloat from './components/WhatsAppFloat.jsx';
+import { Route, Routes } from 'react-router-dom';
+import Home from './pages/Home';
+import QrPortal from './pages/QrPortal';
+import AppHome from './pages/AppHome';
+import './tailwind.css';
 
 export default function App() {
   return (
-    <>
-      <Header />
-      <main>
-        <Hero />
-        <Services />
-        <Trabajos />
-        <Contact />
-      </main>
-      <Footer />
-      <WhatsAppFloat />
-    </>
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/qr/:publicId" element={<QrPortal />} />
+      <Route path="/app/*" element={<AppHome />} />
+      <Route path="*" element={<Home />} />
+    </Routes>
   );
 }

@@ -1,10 +1,10 @@
-import { CONFIG } from './config.js';
+import { CONFIG } from './config';
 
 const pad = (n) => String(n).padStart(2, '0');
 
 // Bloques de recepción: 09:00, 10:00 … 15:00 (nunca después de lastSlotHour)
 export const SLOTS = (() => {
-  const out = [];
+  const out: string[] = [];
   for (let m = CONFIG.openHour * 60; m <= CONFIG.lastSlotHour * 60; m += CONFIG.slotMinutes) {
     out.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
   }
@@ -61,7 +61,7 @@ export const freeSlots = (date, bookings) => SLOTS.filter((t) => isSlotAvailable
 
 // Próximos días con disponibilidad (opcionalmente para una hora específica)
 export function searchAvailability(bookings, time = '', limit = 6) {
-  const results = [];
+  const results: { date: Date; time: string }[] = [];
   const end = lastBookableDay();
   for (let d = startOfDay(new Date()); d <= end && results.length < limit; d.setDate(d.getDate() + 1)) {
     const date = new Date(d);

@@ -1,5 +1,5 @@
-import { CONFIG, igLink, mailLink, mapDirections, mapEmbed, waLink } from '../config.js';
-import { ClockIcon, InstagramIcon, MailIcon, PinIcon, WhatsAppIcon } from './Icons.jsx';
+import { CONFIG, igLink, mailLink, mapDirections, mapEmbed, waLink } from '../config';
+import { ClockIcon, InstagramIcon, MailIcon, PinIcon, WhatsAppIcon } from './Icons';
 
 export default function Contact() {
   return (

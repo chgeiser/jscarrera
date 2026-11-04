@@ -1,4 +1,4 @@
-import { freeSlots, isOpenDay, lastBookableDay, startOfDay, toKey } from '../schedule.js';
+import { freeSlots, isOpenDay, lastBookableDay, startOfDay, toKey } from '../schedule';
 
 const WEEK = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
@@ -15,7 +15,7 @@ export default function Calendar({ month, onMonthChange, selected, onSelect, boo
 
   const label = first.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
 
-  const cells = [];
+  const cells: JSX.Element[] = [];
   for (let i = 0; i < offset; i++) cells.push(<span key={`e${i}`} />);
   for (let day = 1; day <= daysInMonth; day++) {
     const date = new Date(year, m, day);

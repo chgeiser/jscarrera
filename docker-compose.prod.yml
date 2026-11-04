@@ -1,0 +1,33 @@
+# Producción con HTTPS: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  frontend:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Defina DOMAIN en .env}
+    volumes:
+      - ./frontend/nginx.prod.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certbot-www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt:ro
+
+  backend:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # Emisión inicial: docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm certbot certonly ...
+  # (ver docs/DEPLOY.md)
+  certbot:
+    image: certbot/certbot
+    profiles: [certbot]
+    volumes:
+      - certbot-www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+    networks: [public]
+
+volumes:
+  certbot-www:
+  letsencrypt:

@@ -1,4 +1,4 @@
-import { CONFIG, waLink } from '../config.js';
+import { CONFIG, waLink } from '../config';
 
 const pad = (n) => String(n).padStart(2, '0');
 

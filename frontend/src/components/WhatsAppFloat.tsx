@@ -1,5 +1,5 @@
-import { waLink } from '../config.js';
-import { WhatsAppIcon } from './Icons.jsx';
+import { waLink } from '../config';
+import { WhatsAppIcon } from './Icons';
 
 export default function WhatsAppFloat() {
   return (

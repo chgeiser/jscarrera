@@ -1,5 +1,5 @@
-import { CONFIG, igLink, mailLink, waLink } from '../config.js';
-import { InstagramIcon, MailIcon, WhatsAppIcon } from './Icons.jsx';
+import { CONFIG, igLink, mailLink, waLink } from '../config';
+import { InstagramIcon, MailIcon, WhatsAppIcon } from './Icons';
 
 export default function Footer() {
   return (

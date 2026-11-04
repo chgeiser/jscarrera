@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { load, save } from '../storage.js';
-import { CONFIG, igLink } from '../config.js';
-import { InstagramIcon } from './Icons.jsx';
+import { load, save } from '../storage';
+import { CONFIG, igLink } from '../config';
+import { InstagramIcon } from './Icons';
 
 const STORAGE_KEY = 'jsc_reviews';
 
@@ -76,7 +76,7 @@ export default function Reviews() {
                 <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre" />
               </label>
               <label>Comentario
-                <textarea rows="4" value={comment} maxLength={500} onChange={(e) => setComment(e.target.value)} placeholder="¿Cómo fue tu experiencia en el taller?" />
+                <textarea rows={4} value={comment} maxLength={500} onChange={(e) => setComment(e.target.value)} placeholder="¿Cómo fue tu experiencia en el taller?" />
               </label>
               {error && <p className="form__error" role="alert">{error}</p>}
               {thanks && <p className="form__ok">¡Gracias por tu opinión!</p>}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { STATS, TRABAJOS } from '../data/trabajos.js';
-import { waLink } from '../config.js';
+import { STATS, TRABAJOS } from '../data/trabajos';
+import { waLink } from '../config';
 
 const ALL = 'Todos';
 const CATEGORIES = [ALL, ...new Set(TRABAJOS.map((t) => t.category))];
@@ -17,7 +17,7 @@ function Photo({ item }) {
 
 export default function Trabajos() {
   const [filter, setFilter] = useState(ALL);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState<any>(null);
 
   const items = filter === ALL ? TRABAJOS : TRABAJOS.filter((t) => t.category === filter);
 
