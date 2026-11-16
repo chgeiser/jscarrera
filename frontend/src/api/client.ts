@@ -7,6 +7,13 @@ export const api = axios.create({
   withCredentials: true,
 });
 
+// Cliente para endpoints públicos (sin /api/v1 prefix)
+export const apiClient = axios.create({
+  baseURL: '/',
+  timeout: 15000,
+  withCredentials: false,
+});
+
 export interface HealthInfo {
   status: string;
 }

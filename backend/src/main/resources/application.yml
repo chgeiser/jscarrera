@@ -46,3 +46,9 @@ springdoc:
     enabled: true
   api-docs:
     enabled: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dXNlLWEtdmVyeS1sb25nLWFuZC1jb21wbGV4LWp3dC1zZWNyZXQta2V5LXRoYXQtaXMtYmFzZTY0LWVuY29kZWQtYW5kLWF0LWxlYXN0LWZpdnItYnl0ZXMtbG9uZy1mb3ItaHMyNTY=}
+    access-token-expiration: 900000
+    refresh-token-expiration: 604800000
