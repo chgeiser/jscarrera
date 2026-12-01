@@ -63,6 +63,7 @@ app:
     admin-username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@localhost}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    allow-weak-password: ${BOOTSTRAP_ALLOW_WEAK_PASSWORD:false}
   jwt:
     secret: ${JWT_SECRET:dXNlLWEtdmVyeS1sb25nLWFuZC1jb21wbGV4LWp3dC1zZWNyZXQta2V5LXRoYXQtaXMtYmFzZTY0LWVuY29kZWQtYW5kLWF0LWxlYXN0LWZpdnItYnl0ZXMtbG9uZy1mb3ItaHMyNTY=}
     access-token-expiration: 900000

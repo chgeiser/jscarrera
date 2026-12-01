@@ -14,7 +14,7 @@ import cl.jscarrera.taller.finance.FinanceDtos.OrderProfitability;
 import cl.jscarrera.taller.finance.ProfitabilityService;
 import lombok.RequiredArgsConstructor;
 
-@Service
+@Service("analyticsReportService")
 @RequiredArgsConstructor
 public class ReportService {
     private final JdbcTemplate jdbc;

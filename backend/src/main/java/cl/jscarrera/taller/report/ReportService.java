@@ -15,7 +15,7 @@ import cl.jscarrera.taller.workorder.WorkOrderService;
 import lombok.RequiredArgsConstructor;
 
 /** Diagnósticos e informes técnicos asociados a una orden de trabajo. */
-@Service
+@Service("reportService")
 @RequiredArgsConstructor
 public class ReportService {
     private final DiagnosisRepository diagnoses;

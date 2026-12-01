@@ -36,13 +36,17 @@ public class AdminBootstrap implements ApplicationRunner {
     @Value("${app.bootstrap.admin-password:}")
     private String password;
 
+    /** Solo para ambientes de prueba locales: permite claves cortas como "admin". */
+    @Value("${app.bootstrap.allow-weak-password:false}")
+    private boolean allowWeakPassword;
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         if (password == null || password.isBlank() || users.count() > 0) {
             return;
         }
-        if (password.length() < MIN_PASSWORD_LENGTH) {
+        if (!allowWeakPassword && password.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalStateException(
                 "BOOTSTRAP_ADMIN_PASSWORD debe tener al menos " + MIN_PASSWORD_LENGTH + " caracteres");
         }
