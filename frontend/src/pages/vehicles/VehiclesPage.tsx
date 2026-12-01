@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { Customer, Vehicle, customersApi, vehiclesApi } from '../../api/domain';
+import { CatalogItem, Customer, Vehicle, customersApi, vehicleCatalogApi, vehiclesApi } from '../../api/domain';
 import { usePermissions } from '../../hooks/usePermissions';
 
 const msg = (e: unknown) => (axios.isAxiosError(e) ? (e.response?.data?.message ?? e.message) : String(e));
@@ -11,7 +11,19 @@ export const VehiclesPage: React.FC = () => {
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [form, setForm] = useState({ customerId: '', plate: '', brand: '', model: '', year: '', mileage: '' });
+  const [brands, setBrands] = useState<CatalogItem[]>([]);
+  const [models, setModels] = useState<CatalogItem[]>([]);
   const { hasPermission } = usePermissions();
+
+  useEffect(() => {
+    vehicleCatalogApi.brands().then(setBrands).catch((e) => setError(msg(e)));
+  }, []);
+
+  useEffect(() => {
+    const brand = brands.find((b) => b.name === form.brand);
+    if (!brand) { setModels([]); return; }
+    vehicleCatalogApi.models(brand.id).then(setModels).catch((e) => setError(msg(e)));
+  }, [form.brand, brands]);
 
   const load = useCallback(async () => {
     try {
@@ -57,8 +69,14 @@ export const VehiclesPage: React.FC = () => {
             {customers.map((c) => <option key={c.id} value={c.id}>{c.rut} - {c.firstName} {c.lastName}</option>)}
           </select>
           <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Patente" required value={form.plate} onChange={(e) => setForm({ ...form, plate: e.target.value })} />
-          <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Marca" required value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
-          <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Modelo" required value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
+          <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value, model: '' })}>
+            <option value="">Marca…</option>
+            {brands.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+          </select>
+          <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required disabled={!form.brand} value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}>
+            <option value="">Modelo…</option>
+            {models.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}
+          </select>
           <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Año" type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
           <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Km" type="number" value={form.mileage} onChange={(e) => setForm({ ...form, mileage: e.target.value })} />
           <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Agregar</button>

@@ -61,4 +61,16 @@ class AdminBootstrapTest {
 
         assertThatThrownBy(() -> bootstrap("corta").run(null)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void allowsShortPasswordOnlyWhenWeakFlagIsEnabled() {
+        when(users.count()).thenReturn(0L);
+        when(roles.findByCode("ADMIN")).thenReturn(Optional.of(Role.builder().code("ADMIN").build()));
+        AdminBootstrap b = bootstrap("admin");
+        ReflectionTestUtils.setField(b, "allowWeakPassword", true);
+
+        b.run(null);
+
+        verify(users).save(any());
+    }
 }

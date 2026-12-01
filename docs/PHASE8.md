@@ -78,3 +78,5 @@ sh ops/smoke.sh https://<dominio>
 - El token de acceso dura 15 min y el endpoint `/auth/refresh` no es usable por la SPA (el login no entrega el refresh token y el logout no lo revoca): hoy, al vencer, el usuario vuelve a iniciar sesión. Decidir si se implementa refresh con cookie HttpOnly o se amplía la duración.
 - Rate limit en memoria: si se escala a varias instancias, pasar a Redis (como indica DISENO.md).
 - Sin 2FA ni bloqueo de cuenta por intentos fallidos (el límite por IP mitiga la fuerza bruta).
+
+> **Solo desarrollo:** `BOOTSTRAP_ALLOW_WEAK_PASSWORD=true` permite un admin con clave corta (p. ej. `admin`). Nunca activarlo en producci�n.

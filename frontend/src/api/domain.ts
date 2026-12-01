@@ -122,6 +122,28 @@ export const vehiclesApi = {
   create: (body: Partial<Vehicle>) => api.post<Vehicle>('/vehicles', body).then((r) => r.data),
 };
 
+export interface CatalogItem { id: number; name: string; active: boolean }
+
+export const vehicleCatalogApi = {
+  brands: () => api.get<CatalogItem[]>('/vehicle-catalog/brands').then((r) => r.data),
+  models: (brandId: number) =>
+    api.get<CatalogItem[]>(`/vehicle-catalog/brands/${brandId}/models`).then((r) => r.data),
+  adminBrands: () => api.get<CatalogItem[]>('/vehicle-catalog/admin/brands').then((r) => r.data),
+  createBrand: (name: string) => api.post<CatalogItem>('/vehicle-catalog/admin/brands', { name }).then((r) => r.data),
+  renameBrand: (id: number, name: string) =>
+    api.put<CatalogItem>(`/vehicle-catalog/admin/brands/${id}`, { name }).then((r) => r.data),
+  setBrandActive: (id: number, value: boolean) =>
+    api.patch<CatalogItem>(`/vehicle-catalog/admin/brands/${id}/active`, null, { params: { value } }).then((r) => r.data),
+  adminModels: (brandId: number) =>
+    api.get<CatalogItem[]>(`/vehicle-catalog/admin/brands/${brandId}/models`).then((r) => r.data),
+  createModel: (brandId: number, name: string) =>
+    api.post<CatalogItem>(`/vehicle-catalog/admin/brands/${brandId}/models`, { name }).then((r) => r.data),
+  renameModel: (id: number, name: string) =>
+    api.put<CatalogItem>(`/vehicle-catalog/admin/models/${id}`, { name }).then((r) => r.data),
+  setModelActive: (id: number, value: boolean) =>
+    api.patch<CatalogItem>(`/vehicle-catalog/admin/models/${id}/active`, null, { params: { value } }).then((r) => r.data),
+};
+
 export const workOrdersApi = {
   list: (status?: WorkOrderStatus) =>
     api.get<Page<WorkOrderSummary>>('/work-orders', { params: { status, size: 50 } }).then((r) => r.data),

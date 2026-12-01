@@ -9,6 +9,7 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { CustomersPage } from './pages/customers/CustomersPage';
 import { VehiclesPage } from './pages/vehicles/VehiclesPage';
+import { VehicleCatalogAdminPage } from './pages/vehicles/VehicleCatalogAdminPage';
 import { OrdersPage } from './pages/orders/OrdersPage';
 import { CatalogPage } from './pages/catalog/CatalogPage';
 import { MechanicsPage } from './pages/mechanics/MechanicsPage';
@@ -65,6 +66,17 @@ export default function App() {
             <ProtectedRoute requiredPermission="CUSTOMER_READ">
               <Layout>
                 <CustomersPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/vehicles/catalog"
+          element={
+            <ProtectedRoute requiredPermission="CATALOG_MANAGE">
+              <Layout>
+                <VehicleCatalogAdminPage />
               </Layout>
             </ProtectedRoute>
           }

@@ -12,6 +12,7 @@ import {
   Wrench,
   Wallet,
   FileText,
+  Tags,
   Menu,
   X
 } from 'lucide-react';
@@ -57,6 +58,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: 'Vehículos',
       path: '/vehicles',
       permission: 'VEHICLE_READ',
+    },
+    {
+      icon: <Tags size={20} />,
+      label: 'Marcas y modelos',
+      path: '/vehicles/catalog',
+      permission: 'CATALOG_MANAGE',
     },
     {
       icon: <Package size={20} />,
