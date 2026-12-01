@@ -27,7 +27,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         try {
             String token = getTokenFromRequest(request);
-            if (token != null && tokenProvider.validateToken(token)) {
+            if (token != null && tokenProvider.isAccessToken(token)) {
                 String username = tokenProvider.getUsernameFromToken(token);
                 Collection<String> permissions = tokenProvider.getPermissionsFromToken(token);
 

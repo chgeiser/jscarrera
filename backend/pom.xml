@@ -66,6 +66,11 @@
       <artifactId>openpdf</artifactId>
       <version>2.0.3</version>
     </dependency>
+    <dependency>
+      <groupId>org.apache.poi</groupId>
+      <artifactId>poi-ooxml</artifactId>
+      <version>5.5.1</version>
+    </dependency>
 
     <!-- Lombok for code generation (@Data, @Builder, etc) -->
     <dependency>

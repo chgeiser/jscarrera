@@ -10,6 +10,8 @@ import {
   UserSquare,
   Package,
   Wrench,
+  Wallet,
+  FileText,
   Menu,
   X
 } from 'lucide-react';
@@ -67,6 +69,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: 'Mecánicos',
       path: '/mechanics',
       permission: 'MECHANIC_MANAGE',
+    },
+    {
+      icon: <Wallet size={20} />,
+      label: 'Finanzas',
+      path: '/finance',
+      permission: 'FINANCE_READ',
+    },
+    {
+      icon: <FileText size={20} />,
+      label: 'Reportes',
+      path: '/reports',
+      permission: 'REPORT_READ',
     },
     {
       icon: <Users size={20} />,

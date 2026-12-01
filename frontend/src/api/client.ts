@@ -15,6 +15,18 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Sesión vencida (el access token dura 15 min): limpiar y volver al login.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && localStorage.getItem('accessToken')) {
+      ['accessToken', 'permissions', 'user'].forEach((k) => localStorage.removeItem(k));
+      window.location.assign('/login');
+    }
+    return Promise.reject(error);
+  },
+);
+
 // Cliente para endpoints públicos (sin /api/v1 prefix)
 export const apiClient = axios.create({
   baseURL: '/',

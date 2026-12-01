@@ -6,7 +6,6 @@ import cl.jscarrera.taller.auth.dto.UserDTO;
 import cl.jscarrera.taller.auth.service.AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -22,10 +21,7 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         log.info("Login attempt for user: {}", request.getUsername());
         LoginResponse response = authService.login(request);
-        return ResponseEntity.ok()
-            .header(HttpHeaders.SET_COOKIE, 
-                String.format("refreshToken=%s; Path=/; HttpOnly; Secure; SameSite=Strict", "token"))
-            .body(response);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/me")

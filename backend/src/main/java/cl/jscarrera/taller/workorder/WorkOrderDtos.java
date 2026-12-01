@@ -101,5 +101,16 @@ public final class WorkOrderDtos {
                          String initialDiagnosis, String notes, BigDecimal discount, BigDecimal taxRate,
                          BigDecimal laborTotal, BigDecimal partsTotal, List<ItemResponse> items,
                          List<MechanicResponse> mechanics, List<HistoryResponse> history,
-                         List<WorkOrderStatus> nextStatuses) {}
+                         List<WorkOrderStatus> nextStatuses, List<ChargeResponse> charges, BigDecimal paidTotal) {}
+
+    public record ChargeRequest(
+        @NotNull WorkOrderCharge.Kind kind,
+        @NotBlank @Size(max = 160) String concept,
+        @NotNull @DecimalMin("0.00") BigDecimal amount) {}
+
+    public record ChargeResponse(Long id, WorkOrderCharge.Kind kind, String concept, BigDecimal amount) {
+        public static ChargeResponse from(WorkOrderCharge c) {
+            return new ChargeResponse(c.getId(), c.getKind(), c.getConcept(), c.getAmount());
+        }
+    }
 }

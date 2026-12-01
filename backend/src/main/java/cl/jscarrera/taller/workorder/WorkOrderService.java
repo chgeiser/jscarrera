@@ -19,6 +19,7 @@ import cl.jscarrera.taller.catalog.CatalogService;
 import cl.jscarrera.taller.catalog.SparePart;
 import cl.jscarrera.taller.catalog.WorkService;
 import cl.jscarrera.taller.customer.CustomerService;
+import cl.jscarrera.taller.finance.PaymentRepository;
 import cl.jscarrera.taller.mechanic.Mechanic;
 import cl.jscarrera.taller.mechanic.MechanicService;
 import cl.jscarrera.taller.vehicle.Vehicle;
@@ -38,6 +39,8 @@ public class WorkOrderService {
     private final WorkOrderMechanicRepository orderMechanicRepository;
     private final MechanicService mechanicService;
     private final CatalogService catalogService;
+    private final WorkOrderChargeRepository chargeRepository;
+    private final PaymentRepository paymentRepository;
     private final CurrentUser currentUser;
     private final jakarta.persistence.EntityManager entityManager;
 
@@ -112,6 +115,9 @@ public class WorkOrderService {
         WorkOrderStatus to = req.status();
         if (!from.canTransitionTo(to)) {
             throw new BusinessException("Transición no permitida: " + from + " -> " + to);
+        }
+        if (to == WorkOrderStatus.CANCELLED && paymentRepository.sumByOrder(o.getId()).signum() > 0) {
+            throw new BusinessException("No se puede anular una orden con pagos registrados");
         }
         if (to == WorkOrderStatus.DELIVERED) {
             o.setDeliveredAt(Instant.now());
@@ -266,14 +272,36 @@ public class WorkOrderService {
         }
     }
 
-    /** Total = (mano de obra + repuestos - descuento) + IVA; recalcula comisiones de mecánicos. */
+    @Transactional
+    public WorkOrderDtos.Detail addCharge(Long id, WorkOrderDtos.ChargeRequest req) {
+        WorkOrder o = editable(id);
+        chargeRepository.save(WorkOrderCharge.builder().orderId(o.getId()).kind(req.kind())
+            .concept(req.concept().trim()).amount(req.amount()).build());
+        recalc(o);
+        return detail(o);
+    }
+
+    @Transactional
+    public WorkOrderDtos.Detail removeCharge(Long id, Long chargeId) {
+        WorkOrder o = editable(id);
+        WorkOrderCharge c = chargeRepository.findById(chargeId).filter(x -> x.getOrderId().equals(id))
+            .orElseThrow(() -> new NotFoundException("Cargo no encontrado"));
+        chargeRepository.delete(c);
+        chargeRepository.flush();
+        recalc(o);
+        return detail(o);
+    }
+
+    /** Total = (mano de obra + repuestos + cobros extra - descuento) + IVA; recalcula comisiones de mecánicos. */
     private void recalc(WorkOrder o) {
         List<WorkOrderItem> items = itemRepository.findByOrderIdOrderByIdAsc(o.getId());
         BigDecimal labor = items.stream().map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal subtotal = labor.add(partRepository.sumSale(o.getId()));
-        BigDecimal net = subtotal.subtract(o.getDiscount()).max(BigDecimal.ZERO);
-        BigDecimal tax = net.multiply(o.getTaxRate()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        o.setTotalBilled(net.add(tax));
+        BigDecimal total = OrderTotals.compute(labor, partRepository.sumSale(o.getId()),
+            chargeRepository.sum(o.getId(), WorkOrderCharge.Kind.INCOME), o.getDiscount(), o.getTaxRate()).total();
+        if (total.compareTo(paymentRepository.sumByOrder(o.getId())) < 0) {
+            throw new BusinessException("El total no puede quedar bajo lo ya pagado en la orden");
+        }
+        o.setTotalBilled(total);
 
         for (WorkOrderMechanic wm : orderMechanicRepository.findByOrderId(o.getId())) {
             BigDecimal base = items.stream().filter(i -> wm.getMechanicId().equals(i.getMechanicId()))
@@ -322,6 +350,8 @@ public class WorkOrderService {
         BigDecimal labor = itemEntities.stream().map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new WorkOrderDtos.Detail(WorkOrderDtos.Summary.from(o), o.getEntryMileage(), o.getFuelLevel(),
             o.getCustomerComplaint(), o.getInitialDiagnosis(), o.getNotes(), o.getDiscount(), o.getTaxRate(),
-            labor, partRepository.sumSale(o.getId()), items, mechanics, history, List.copyOf(o.getStatus().next()));
+            labor, partRepository.sumSale(o.getId()), items, mechanics, history, List.copyOf(o.getStatus().next()),
+            chargeRepository.findByOrderIdOrderByIdAsc(o.getId()).stream().map(WorkOrderDtos.ChargeResponse::from).toList(),
+            paymentRepository.sumByOrder(o.getId()));
     }
 }

@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -23,8 +24,31 @@ public class JwtTokenProvider {
     @Value("${app.jwt.refresh-token-expiration:604800000}")
     private long refreshTokenExpiration;
 
+    /** Falla el arranque si el secreto no es Base64 válido o tiene menos de 256 bits. */
+    @PostConstruct
+    void validateSecret() {
+        getSigningKey();
+    }
+
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(Base64.getDecoder().decode(jwtSecret));
+    }
+
+    public boolean isAccessToken(String token) {
+        return hasType(token, "ACCESS");
+    }
+
+    public boolean isRefreshToken(String token) {
+        return hasType(token, "REFRESH");
+    }
+
+    private boolean hasType(String token, String type) {
+        try {
+            Claims claims = Jwts.parser().verifyWith(getSigningKey()).build().parseSignedClaims(token).getPayload();
+            return type.equals(claims.get("type", String.class));
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public String generateAccessToken(String username, Collection<String> permissions) {

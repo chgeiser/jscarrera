@@ -10,6 +10,7 @@ import cl.jscarrera.taller.auth.repository.UserRepository;
 import cl.jscarrera.taller.auth.security.JwtTokenProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,14 +40,11 @@ public class AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByUsername(request.getUsername())
-            .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+            .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
 
-        if (!user.getActive()) {
-            throw new RuntimeException("User account is inactive");
-        }
-
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
-            throw new RuntimeException("Invalid username or password");
+        // Mismo error para usuario inactivo o clave errónea: no revela si la cuenta existe.
+        if (!user.getActive() || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new BadCredentialsException("Invalid username or password");
         }
 
         user.setLastLoginAt(Instant.now());
@@ -85,17 +83,14 @@ public class AuthService {
 
     @Transactional
     public LoginResponse refreshToken(String refreshToken) {
-        if (!tokenProvider.validateToken(refreshToken)) {
-            throw new RuntimeException("Invalid or expired refresh token");
+        if (!tokenProvider.isRefreshToken(refreshToken)) {
+            throw new BadCredentialsException("Invalid or expired refresh token");
         }
 
         String username = tokenProvider.getUsernameFromToken(refreshToken);
         User user = userRepository.findByUsername(username)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (!user.getActive()) {
-            throw new RuntimeException("User account is inactive");
-        }
+            .filter(User::getActive)
+            .orElseThrow(() -> new BadCredentialsException("Invalid or expired refresh token"));
 
         var permissions = user.getRole().getPermissions().stream()
             .map(p -> p.getCode())

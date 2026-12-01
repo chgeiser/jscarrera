@@ -326,3 +326,6 @@ All components are:
 **Total Lines Added**: 4914
 
 - Fase 4 (cat·logo, mec·nicos, repuestos, informes, adjuntos, PDF): ver [PHASE4.md](PHASE4.md).
+- Fase 6 (pagos, gastos, rentabilidad): ver [PHASE6.md](PHASE6.md).
+- Fase 7 (dashboard, reportes, export PDF/Excel): ver [PHASE7.md](PHASE7.md).
+- Fase 8 (seguridad, optimizaci√≥n, HTTPS, checklist de producci√≥n): ver [PHASE8.md](PHASE8.md).

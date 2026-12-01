@@ -85,6 +85,24 @@ export interface WorkOrderDetail {
   mechanics: WorkOrderMechanic[];
   history: { from?: WorkOrderStatus; to: WorkOrderStatus; changedAt: string; comment?: string }[];
   nextStatuses: WorkOrderStatus[];
+  charges: { id: number; kind: 'INCOME' | 'COST'; concept: string; amount: number }[];
+  paidTotal: number;
+}
+
+export interface PaymentMethod { id: number; code: string; name: string }
+export interface PaymentsView {
+  totalBilled: number; paid: number; balance: number;
+  payments: { id: number; methodName: string; amount: number; paidAt: string; reference?: string }[];
+}
+export type ExpenseCategory = 'RENT' | 'ELECTRICITY' | 'WATER' | 'TOOLS' | 'SUPPLIES' | 'SALARIES' | 'OTHER';
+export interface Expense { id: number; category: ExpenseCategory; description?: string; amount: number; expenseDate: string; orderId?: number }
+export interface OrderProfitability {
+  orderId: number; number: number; revenue: number; partsCost: number; laborCost: number; extraCost: number;
+  totalCost: number; profit: number; marginPct: number; paid: number; balance: number; commissions: number;
+}
+export interface FinanceSummary {
+  from: string; to: string; deliveredOrders: number; revenue: number; orderCosts: number; grossProfit: number;
+  operatingExpenses: number; netProfit: number; cashReceived: number; receivables: number;
 }
 
 export interface Category { id: number; name: string; active: boolean }
@@ -139,6 +157,56 @@ export const workOrdersApi = {
   diagnoses: (id: number) => api.get<Diagnosis[]>(`/work-orders/${id}/diagnoses`).then((r) => r.data),
   addDiagnosis: (id: number, body: { symptoms?: string; findings?: string }) =>
     api.post<Diagnosis>(`/work-orders/${id}/diagnoses`, body).then((r) => r.data),
+  addCharge: (id: number, body: { kind: 'INCOME' | 'COST'; concept: string; amount: number }) =>
+    api.post<WorkOrderDetail>(`/work-orders/${id}/charges`, body).then((r) => r.data),
+  removeCharge: (id: number, chargeId: number) =>
+    api.delete<WorkOrderDetail>(`/work-orders/${id}/charges/${chargeId}`).then((r) => r.data),
+};
+
+export const financeApi = {
+  methods: () => api.get<PaymentMethod[]>('/payment-methods').then((r) => r.data),
+  payments: (orderId: number) => api.get<PaymentsView>(`/work-orders/${orderId}/payments`).then((r) => r.data),
+  pay: (orderId: number, body: { methodId: number; amount: number; reference?: string }) =>
+    api.post<PaymentsView>(`/work-orders/${orderId}/payments`, body).then((r) => r.data),
+  expenses: (from?: string, to?: string) =>
+    api.get<Expense[]>('/expenses', { params: { from, to } }).then((r) => r.data),
+  createExpense: (body: { category: ExpenseCategory; description?: string; amount: number; expenseDate?: string; orderId?: number }) =>
+    api.post<Expense>('/expenses', body).then((r) => r.data),
+  deleteExpense: (id: number) => api.delete(`/expenses/${id}`),
+  summary: (from?: string, to?: string) =>
+    api.get<FinanceSummary>('/finance/summary', { params: { from, to } }).then((r) => r.data),
+  orderProfitability: (orderId: number) =>
+    api.get<OrderProfitability>(`/finance/orders/${orderId}`).then((r) => r.data),
+};
+
+export interface Dashboard {
+  from: string; to: string; openOrders: number; ordersByStatus: Record<string, number>;
+  ordersReceived: number; ordersDelivered: number; lowStockParts: number;
+  topServices: { name: string; count: number }[];
+  finance: FinanceSummary | null;
+  monthly: { month: string; revenue: number; cash: number }[] | null;
+}
+export type ReportType = 'ORDERS' | 'PROFITABILITY' | 'MECHANICS' | 'INVENTORY' | 'EXPENSES';
+export interface ReportTable {
+  title: string; subtitle?: string; headers: string[]; rows: (string | number | null)[][]; totals?: (string | number | null)[] | null;
+}
+
+export const dashboardApi = {
+  get: (from?: string, to?: string) =>
+    api.get<Dashboard>('/dashboard', { params: { from, to } }).then((r) => r.data),
+};
+
+export const reportsApi = {
+  table: (type: ReportType, from?: string, to?: string) =>
+    api.get<ReportTable>(`/reports/${type}`, { params: { format: 'json', from, to } }).then((r) => r.data),
+  download: async (type: ReportType, format: 'xlsx' | 'pdf', from?: string, to?: string) => {
+    const r = await api.get<Blob>(`/reports/${type}`, { params: { format, from, to }, responseType: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(r.data);
+    a.download = `reporte-${type.toLowerCase()}.${format}`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  },
 };
 
 export const catalogApi = {

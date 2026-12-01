@@ -8,7 +8,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import cl.jscarrera.taller.catalog.CatalogRepositories.*;
 import cl.jscarrera.taller.common.BusinessException;
 import cl.jscarrera.taller.common.ConflictException;
 import cl.jscarrera.taller.common.CurrentUser;

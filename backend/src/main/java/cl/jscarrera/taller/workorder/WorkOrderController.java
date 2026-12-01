@@ -96,4 +96,16 @@ public class WorkOrderController {
     public WorkOrderDtos.Detail unassignMechanic(@PathVariable Long id, @PathVariable Long mechanicId) {
         return service.unassignMechanic(id, mechanicId);
     }
+
+    @PostMapping("/{id}/charges")
+    @PreAuthorize("hasAnyAuthority('ORDER_CREATE','ORDER_WORK')")
+    public WorkOrderDtos.Detail addCharge(@PathVariable Long id, @Valid @RequestBody WorkOrderDtos.ChargeRequest req) {
+        return service.addCharge(id, req);
+    }
+
+    @DeleteMapping("/{id}/charges/{chargeId}")
+    @PreAuthorize("hasAnyAuthority('ORDER_CREATE','ORDER_WORK')")
+    public WorkOrderDtos.Detail removeCharge(@PathVariable Long id, @PathVariable Long chargeId) {
+        return service.removeCharge(id, chargeId);
+    }
 }

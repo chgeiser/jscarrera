@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
-  Attachment, CatalogService, Customer, Mechanic, SparePart, Vehicle, WorkOrderDetail, WorkOrderSummary,
-  catalogApi, customersApi, mechanicsApi, vehiclesApi, workOrdersApi,
+  Attachment, CatalogService, Customer, Mechanic, PaymentMethod, PaymentsView, SparePart, Vehicle, WorkOrderDetail, WorkOrderSummary,
+  catalogApi, customersApi, financeApi, mechanicsApi, vehiclesApi, workOrdersApi,
 } from '../../api/domain';
 import { usePermissions } from '../../hooks/usePermissions';
 
@@ -22,6 +22,10 @@ export const OrdersPage: React.FC = () => {
   const [partForm, setPartForm] = useState<Record<number, { partId: string; quantity: string }>>({});
   const [mech, setMech] = useState({ mechanicId: '', hoursWorked: '' });
   const [stage, setStage] = useState('');
+  const [charge, setCharge] = useState<{ kind: 'INCOME' | 'COST'; concept: string; amount: string }>({ kind: 'INCOME', concept: '', amount: '' });
+  const [payView, setPayView] = useState<PaymentsView | null>(null);
+  const [payMethods, setPayMethods] = useState<PaymentMethod[]>([]);
+  const [payForm, setPayForm] = useState({ methodId: '', amount: '', reference: '' });
   const [error, setError] = useState('');
   const { hasPermission } = usePermissions();
 
@@ -45,6 +49,16 @@ export const OrdersPage: React.FC = () => {
   useEffect(() => {
     if (detail) workOrdersApi.attachments(detail.order.id).then(setAttachments).catch(() => setAttachments([]));
   }, [detail?.order.id]);
+  useEffect(() => {
+    if (!detail || !(hasPermission('PAYMENT_CREATE') || hasPermission('FINANCE_READ'))) {
+      setPayView(null);
+      return;
+    }
+    financeApi.payments(detail.order.id).then(setPayView).catch(() => setPayView(null));
+  }, [detail?.order.id, detail?.order.totalBilled, hasPermission]);
+  useEffect(() => {
+    if (hasPermission('PAYMENT_CREATE')) financeApi.methods().then(setPayMethods).catch(() => undefined);
+  }, [hasPermission]);
   useEffect(() => {
     if (form.customerId) {
       vehiclesApi.list('', Number(form.customerId)).then((p) => setVehicles(p.content)).catch(() => undefined);
@@ -235,6 +249,69 @@ export const OrdersPage: React.FC = () => {
               </form>
             )}
           </div>
+
+          <div className="space-y-2">
+            <h3 className="font-semibold text-gray-900 dark:text-white">Cobros y costos adicionales</h3>
+            <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300">
+              {detail.charges.map((c) => (
+                <li key={c.id}>
+                  {c.kind === 'INCOME' ? 'Cobro' : 'Costo'}: {c.concept} - {c.amount}{' '}
+                  {(hasPermission('ORDER_WORK') || hasPermission('ORDER_CREATE')) && (
+                    <button className="text-red-600" onClick={() => void run(() => workOrdersApi.removeCharge(detail.order.id, c.id))}>×</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {(hasPermission('ORDER_WORK') || hasPermission('ORDER_CREATE')) && (
+              <form className="flex gap-2" onSubmit={(e) => {
+                e.preventDefault();
+                void run(async () => {
+                  const d = await workOrdersApi.addCharge(detail.order.id, { kind: charge.kind, concept: charge.concept, amount: Number(charge.amount) });
+                  setCharge({ kind: 'INCOME', concept: '', amount: '' });
+                  return d;
+                });
+              }}>
+                <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={charge.kind} onChange={(e) => setCharge({ ...charge, kind: e.target.value as 'INCOME' | 'COST' })}>
+                  <option value="INCOME">Cobro adicional</option>
+                  <option value="COST">Costo adicional</option>
+                </select>
+                <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Concepto" required value={charge.concept} onChange={(e) => setCharge({ ...charge, concept: e.target.value })} />
+                <input className="border rounded px-3 py-2 w-32 dark:bg-gray-800 dark:border-gray-600 dark:text-white" type="number" min="0" required placeholder="Monto" value={charge.amount} onChange={(e) => setCharge({ ...charge, amount: e.target.value })} />
+                <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Agregar</button>
+              </form>
+            )}
+          </div>
+
+          {payView && (
+            <div className="space-y-2">
+              <h3 className="font-semibold text-gray-900 dark:text-white">Pagos</h3>
+              <p className="text-gray-900 dark:text-gray-100">
+                Total: {payView.totalBilled} · Pagado: {payView.paid} · Saldo: {payView.balance}
+              </p>
+              <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300">
+                {payView.payments.map((p) => (
+                  <li key={p.id}>{p.methodName} - {p.amount} {p.reference ?? ''}</li>
+                ))}
+              </ul>
+              {hasPermission('PAYMENT_CREATE') && detail.order.status !== 'CANCELLED' && payView.balance > 0 && (
+                <form className="flex gap-2" onSubmit={(e) => {
+                  e.preventDefault();
+                  setError('');
+                  financeApi.pay(detail.order.id, { methodId: Number(payForm.methodId), amount: Number(payForm.amount), reference: payForm.reference || undefined })
+                    .then((v) => { setPayView(v); setPayForm({ methodId: '', amount: '', reference: '' }); return load(); })
+                    .catch((err) => setError(msg(err)));
+                }}>
+                  <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required value={payForm.methodId} onChange={(e) => setPayForm({ ...payForm, methodId: e.target.value })}>
+                    <option value="">Medio de pago…</option>
+                    {payMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                  <input className="border rounded px-3 py-2 w-32 dark:bg-gray-800 dark:border-gray-600 dark:text-white" type="number" min="1" required placeholder="Monto" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+                  <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Referencia" value={payForm.reference} onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })} />
+                  <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Registrar pago</button>
+                </form>
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             <h3 className="font-semibold text-gray-900 dark:text-white">Adjuntos</h3>

@@ -12,6 +12,9 @@ import { VehiclesPage } from './pages/vehicles/VehiclesPage';
 import { OrdersPage } from './pages/orders/OrdersPage';
 import { CatalogPage } from './pages/catalog/CatalogPage';
 import { MechanicsPage } from './pages/mechanics/MechanicsPage';
+import { FinancePage } from './pages/finance/FinancePage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
+import { ReportsPage } from './pages/reports/ReportsPage';
 import './tailwind.css';
 
 export default function App() {
@@ -28,14 +31,18 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Layout>
-                <div className="text-center">
-                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                    Bienvenido al Dashboard
-                  </h1>
-                  <p className="text-gray-600 dark:text-gray-400 mt-2">
-                    Sistema de gestión para taller mecánico JS Carrera
-                  </p>
-                </div>
+                <DashboardPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute requiredPermission="REPORT_READ">
+              <Layout>
+                <ReportsPage />
               </Layout>
             </ProtectedRoute>
           }
@@ -102,6 +109,17 @@ export default function App() {
             <ProtectedRoute requiredPermission="MECHANIC_MANAGE">
               <Layout>
                 <MechanicsPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/finance"
+          element={
+            <ProtectedRoute requiredPermission="FINANCE_READ">
+              <Layout>
+                <FinancePage />
               </Layout>
             </ProtectedRoute>
           }

@@ -35,7 +35,7 @@ class WorkOrderPdfServiceTest {
             new BigDecimal("8000"), BigDecimal.ZERO, true, List.of(part));
         var detail = new WorkOrderDtos.Detail(summary, 90000, "1/2", "Ruido", null, null, BigDecimal.ZERO,
             new BigDecimal("19"), new BigDecimal("8000"), new BigDecimal("4000"), List.of(item), List.of(),
-            List.of(), List.of());
+            List.of(), List.of(), List.of(), BigDecimal.ZERO);
         when(orders.get(1L)).thenReturn(detail);
         when(customers.find(2L)).thenReturn(Customer.builder().rut("12345678-5").firstName("Ana").lastName("Soto").build());
         when(vehicles.find(3L)).thenReturn(Vehicle.builder().plate("ABCD12").brand("Kia").model("Rio").build());
