@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
-  Customer, Vehicle, WorkOrderDetail, WorkOrderSummary,
-  customersApi, vehiclesApi, workOrdersApi,
+  Attachment, CatalogService, Customer, Mechanic, SparePart, Vehicle, WorkOrderDetail, WorkOrderSummary,
+  catalogApi, customersApi, mechanicsApi, vehiclesApi, workOrdersApi,
 } from '../../api/domain';
 import { usePermissions } from '../../hooks/usePermissions';
 
@@ -14,7 +14,14 @@ export const OrdersPage: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [form, setForm] = useState({ customerId: '', vehicleId: '', complaint: '' });
-  const [item, setItem] = useState({ description: '', laborPrice: '' });
+  const [item, setItem] = useState({ serviceId: '', mechanicId: '', description: '', laborPrice: '' });
+  const [services, setServices] = useState<CatalogService[]>([]);
+  const [partsCatalog, setPartsCatalog] = useState<SparePart[]>([]);
+  const [mechanics, setMechanics] = useState<Mechanic[]>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [partForm, setPartForm] = useState<Record<number, { partId: string; quantity: string }>>({});
+  const [mech, setMech] = useState({ mechanicId: '', hoursWorked: '' });
+  const [stage, setStage] = useState('');
   const [error, setError] = useState('');
   const { hasPermission } = usePermissions();
 
@@ -30,6 +37,14 @@ export const OrdersPage: React.FC = () => {
   useEffect(() => {
     if (hasPermission('CUSTOMER_READ')) customersApi.list().then((p) => setCustomers(p.content)).catch(() => undefined);
   }, [hasPermission]);
+  useEffect(() => {
+    catalogApi.services().then((p) => setServices(p.content)).catch(() => undefined);
+    catalogApi.parts().then((p) => setPartsCatalog(p.content)).catch(() => undefined);
+    mechanicsApi.list().then(setMechanics).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (detail) workOrdersApi.attachments(detail.order.id).then(setAttachments).catch(() => setAttachments([]));
+  }, [detail?.order.id]);
   useEffect(() => {
     if (form.customerId) {
       vehiclesApi.list('', Number(form.customerId)).then((p) => setVehicles(p.content)).catch(() => undefined);
@@ -68,9 +83,11 @@ export const OrdersPage: React.FC = () => {
     void run(async () => {
       const d = await workOrdersApi.addItem(detail.order.id, {
         description: item.description,
-        laborPrice: Number(item.laborPrice || 0),
+        laborPrice: item.laborPrice ? Number(item.laborPrice) : undefined,
+        serviceId: item.serviceId ? Number(item.serviceId) : undefined,
+        mechanicId: item.mechanicId ? Number(item.mechanicId) : undefined,
       });
-      setItem({ description: '', laborPrice: '' });
+      setItem({ serviceId: '', mechanicId: '', description: '', laborPrice: '' });
       return d;
     });
   };
@@ -119,16 +136,139 @@ export const OrdersPage: React.FC = () => {
               ))}
             </div>
           )}
-          <ul className="list-disc pl-5 text-gray-900 dark:text-gray-100">
-            {detail.items.map((i) => <li key={i.id}>{i.description} - {i.laborPrice}</li>)}
-          </ul>
+          <p className="text-gray-900 dark:text-gray-100">
+            Mano de obra: {detail.laborTotal} · Repuestos: {detail.partsTotal} · Total: {detail.order.totalBilled}
+          </p>
+          <button className="text-blue-600 underline" onClick={() => void workOrdersApi.openBlob(`/work-orders/${detail.order.id}/pdf`).catch((e) => setError(msg(e)))}>
+            Ver PDF
+          </button>
+
+          <div className="space-y-3">
+            {detail.items.map((i) => (
+              <div key={i.id} className="border rounded p-3 dark:border-gray-700">
+                <div className="flex justify-between text-gray-900 dark:text-gray-100">
+                  <span>{i.description} - {i.laborPrice}</span>
+                  {hasPermission('ORDER_WORK') && (
+                    <button className="text-red-600" onClick={() => void run(() => workOrdersApi.removeItem(detail.order.id, i.id))}>Quitar</button>
+                  )}
+                </div>
+                <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300">
+                  {i.parts.map((p) => (
+                    <li key={p.id}>
+                      {p.description} x{p.quantity} - {p.salePrice}{' '}
+                      {hasPermission('ORDER_WORK') && (
+                        <button className="text-red-600" onClick={() => void run(() => workOrdersApi.removePart(detail.order.id, i.id, p.id))}>×</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {hasPermission('ORDER_WORK') && (
+                  <form className="flex gap-2 mt-2" onSubmit={(e) => {
+                    e.preventDefault();
+                    const pf = partForm[i.id];
+                    if (!pf?.partId) return;
+                    void run(async () => {
+                      const d = await workOrdersApi.addPart(detail.order.id, i.id, { partId: Number(pf.partId), quantity: Number(pf.quantity || 1) });
+                      setPartForm({ ...partForm, [i.id]: { partId: '', quantity: '' } });
+                      return d;
+                    });
+                  }}>
+                    <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={partForm[i.id]?.partId ?? ''} onChange={(e) => setPartForm({ ...partForm, [i.id]: { partId: e.target.value, quantity: partForm[i.id]?.quantity ?? '' } })}>
+                      <option value="">Repuesto…</option>
+                      {partsCatalog.map((p) => <option key={p.id} value={p.id}>{p.name} (stock {p.stock})</option>)}
+                    </select>
+                    <input className="border rounded px-3 py-2 w-24 dark:bg-gray-800 dark:border-gray-600 dark:text-white" type="number" min="0.01" step="0.01" placeholder="Cant."
+                      value={partForm[i.id]?.quantity ?? ''} onChange={(e) => setPartForm({ ...partForm, [i.id]: { partId: partForm[i.id]?.partId ?? '', quantity: e.target.value } })} />
+                    <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Agregar repuesto</button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+
           {hasPermission('ORDER_WORK') && (
-            <form onSubmit={addItem} className="flex gap-2">
+            <form onSubmit={addItem} className="flex flex-wrap gap-2">
+              <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={item.serviceId} onChange={(e) => {
+                const s = services.find((x) => String(x.id) === e.target.value);
+                setItem({ ...item, serviceId: e.target.value, description: s ? s.name : item.description, laborPrice: s ? String(s.laborPrice) : item.laborPrice });
+              }}>
+                <option value="">Servicio (opcional)…</option>
+                {services.map((s) => <option key={s.id} value={s.id}>{s.code} - {s.name}</option>)}
+              </select>
               <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Trabajo realizado" required value={item.description} onChange={(e) => setItem({ ...item, description: e.target.value })} />
               <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="Precio mano de obra" type="number" min="0" value={item.laborPrice} onChange={(e) => setItem({ ...item, laborPrice: e.target.value })} />
+              <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={item.mechanicId} onChange={(e) => setItem({ ...item, mechanicId: e.target.value })}>
+                <option value="">Mecánico…</option>
+                {mechanics.map((m) => <option key={m.id} value={m.id}>{m.fullName}</option>)}
+              </select>
               <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Agregar ítem</button>
             </form>
           )}
+
+          <div className="space-y-2">
+            <h3 className="font-semibold text-gray-900 dark:text-white">Mecánicos asignados</h3>
+            <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300">
+              {detail.mechanics.map((m) => (
+                <li key={m.mechanicId}>
+                  {m.fullName} - {m.hoursWorked} h - comisión {m.commissionAmount}{' '}
+                  {hasPermission('ORDER_WORK') && (
+                    <button className="text-red-600" onClick={() => void run(() => workOrdersApi.unassignMechanic(detail.order.id, m.mechanicId))}>×</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {(hasPermission('ORDER_WORK') || hasPermission('ORDER_CREATE')) && (
+              <form className="flex gap-2" onSubmit={(e) => {
+                e.preventDefault();
+                void run(async () => {
+                  const d = await workOrdersApi.assignMechanic(detail.order.id, Number(mech.mechanicId), { hoursWorked: Number(mech.hoursWorked || 0) });
+                  setMech({ mechanicId: '', hoursWorked: '' });
+                  return d;
+                });
+              }}>
+                <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required value={mech.mechanicId} onChange={(e) => setMech({ ...mech, mechanicId: e.target.value })}>
+                  <option value="">Mecánico…</option>
+                  {mechanics.map((m) => <option key={m.id} value={m.id}>{m.fullName}</option>)}
+                </select>
+                <input className="border rounded px-3 py-2 w-24 dark:bg-gray-800 dark:border-gray-600 dark:text-white" type="number" min="0" step="0.25" placeholder="Horas" value={mech.hoursWorked} onChange={(e) => setMech({ ...mech, hoursWorked: e.target.value })} />
+                <button className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" type="submit">Asignar</button>
+              </form>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="font-semibold text-gray-900 dark:text-white">Adjuntos</h3>
+            <ul className="list-disc pl-5 text-gray-700 dark:text-gray-300">
+              {attachments.map((a) => (
+                <li key={a.id}>
+                  <button className="text-blue-600 underline" onClick={() => void workOrdersApi.openBlob(`/work-orders/${detail.order.id}/attachments/${a.id}/content`).catch((e) => setError(msg(e)))}>
+                    {a.fileName}
+                  </button>{' '}{a.stage ?? ''}
+                  {hasPermission('ORDER_WORK') && (
+                    <button className="text-red-600 ml-2" onClick={() => void workOrdersApi.deleteAttachment(detail.order.id, a.id).then(() => workOrdersApi.attachments(detail.order.id).then(setAttachments)).catch((e) => setError(msg(e)))}>×</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {hasPermission('ORDER_WORK') && (
+              <div className="flex gap-2">
+                <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={stage} onChange={(e) => setStage(e.target.value)}>
+                  <option value="">Etapa…</option>
+                  <option value="BEFORE">Antes</option>
+                  <option value="DURING">Durante</option>
+                  <option value="AFTER">Después</option>
+                </select>
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  workOrdersApi.upload(detail.order.id, file, stage)
+                    .then(() => workOrdersApi.attachments(detail.order.id).then(setAttachments))
+                    .catch((err) => setError(msg(err)));
+                  e.target.value = '';
+                }} />
+              </div>
+            )}
+          </div>
         </section>
       )}
     </div>

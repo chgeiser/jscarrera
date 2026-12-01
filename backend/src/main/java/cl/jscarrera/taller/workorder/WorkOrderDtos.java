@@ -44,18 +44,41 @@ public final class WorkOrderDtos {
         @Min(0) Integer minutesUsed,
         @DecimalMin("0") BigDecimal laborPrice,
         @DecimalMin("0") BigDecimal laborCost,
+        Boolean publicVisible,
+        Long serviceId,
+        Long mechanicId
+    ) {}
+
+    public record PartRequest(
+        Long partId,
+        @Size(max = 200) String description,
+        @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal quantity,
+        @DecimalMin("0") BigDecimal salePrice,
         Boolean publicVisible
     ) {}
 
-    public record ItemResponse(Long id, String description, String diagnosis, String procedureDone,
-                               String technicalNotes, int minutesUsed, BigDecimal laborPrice,
-                               BigDecimal laborCost, boolean publicVisible) {
-        static ItemResponse from(WorkOrderItem i) {
-            return new ItemResponse(i.getId(), i.getDescription(), i.getDiagnosis(), i.getProcedureDone(),
-                i.getTechnicalNotes(), i.getMinutesUsed(), i.getLaborPrice(), i.getLaborCost(), i.isPublicVisible());
+    public record PartResponse(Long id, Long itemId, Long partId, String description, BigDecimal quantity,
+                               BigDecimal salePrice, BigDecimal costPrice, boolean publicVisible) {
+        static PartResponse from(WorkOrderPart p) {
+            return new PartResponse(p.getId(), p.getItemId(), p.getPartId(), p.getDescription(), p.getQuantity(),
+                p.getSalePrice(), p.getCostPrice(), p.isPublicVisible());
         }
     }
 
+    public record MechanicRequest(@DecimalMin("0") BigDecimal hoursWorked, @Size(max = 300) String activity) {}
+
+    public record MechanicResponse(Long mechanicId, String fullName, BigDecimal hoursWorked, String activity,
+                                   BigDecimal commissionAmount) {}
+
+    public record ItemResponse(Long id, Long serviceId, Long mechanicId, String description, String diagnosis,
+                               String procedureDone, String technicalNotes, int minutesUsed, BigDecimal laborPrice,
+                               BigDecimal laborCost, boolean publicVisible, List<PartResponse> parts) {
+        static ItemResponse from(WorkOrderItem i, List<PartResponse> parts) {
+            return new ItemResponse(i.getId(), i.getServiceId(), i.getMechanicId(), i.getDescription(),
+                i.getDiagnosis(), i.getProcedureDone(), i.getTechnicalNotes(), i.getMinutesUsed(),
+                i.getLaborPrice(), i.getLaborCost(), i.isPublicVisible(), parts);
+        }
+    }
     public record HistoryResponse(WorkOrderStatus from, WorkOrderStatus to, Long changedBy, Instant changedAt,
                                   String comment) {
         static HistoryResponse from(WorkOrderStatusHistory h) {
@@ -76,5 +99,7 @@ public final class WorkOrderDtos {
 
     public record Detail(Summary order, Integer entryMileage, String fuelLevel, String customerComplaint,
                          String initialDiagnosis, String notes, BigDecimal discount, BigDecimal taxRate,
-                         List<ItemResponse> items, List<HistoryResponse> history, List<WorkOrderStatus> nextStatuses) {}
+                         BigDecimal laborTotal, BigDecimal partsTotal, List<ItemResponse> items,
+                         List<MechanicResponse> mechanics, List<HistoryResponse> history,
+                         List<WorkOrderStatus> nextStatuses) {}
 }

@@ -61,6 +61,12 @@
       <version>${springdoc.version}</version>
     </dependency>
 
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>2.0.3</version>
+    </dependency>
+
     <!-- Lombok for code generation (@Data, @Builder, etc) -->
     <dependency>
       <groupId>org.projectlombok</groupId>

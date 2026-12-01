@@ -10,6 +10,8 @@ import { AdminUsersPage } from './pages/admin/AdminUsersPage';
 import { CustomersPage } from './pages/customers/CustomersPage';
 import { VehiclesPage } from './pages/vehicles/VehiclesPage';
 import { OrdersPage } from './pages/orders/OrdersPage';
+import { CatalogPage } from './pages/catalog/CatalogPage';
+import { MechanicsPage } from './pages/mechanics/MechanicsPage';
 import './tailwind.css';
 
 export default function App() {
@@ -78,6 +80,28 @@ export default function App() {
             <ProtectedRoute requiredPermission="ORDER_READ_ALL">
               <Layout>
                 <OrdersPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/catalog"
+          element={
+            <ProtectedRoute requiredPermission="CATALOG_MANAGE">
+              <Layout>
+                <CatalogPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/mechanics"
+          element={
+            <ProtectedRoute requiredPermission="MECHANIC_MANAGE">
+              <Layout>
+                <MechanicsPage />
               </Layout>
             </ProtectedRoute>
           }

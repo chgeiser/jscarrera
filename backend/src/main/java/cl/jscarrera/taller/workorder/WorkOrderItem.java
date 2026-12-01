@@ -21,6 +21,12 @@ public class WorkOrderItem {
     @Column(name = "order_id", nullable = false)
     private Long orderId;
 
+    @Column(name = "service_id")
+    private Long serviceId;
+
+    @Column(name = "mechanic_id")
+    private Long mechanicId;
+
     @Column(nullable = false, length = 300)
     private String description;
 

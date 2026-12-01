@@ -8,6 +8,8 @@ import {
   BarChart3,
   Car,
   UserSquare,
+  Package,
+  Wrench,
   Menu,
   X
 } from 'lucide-react';
@@ -53,6 +55,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: 'Vehículos',
       path: '/vehicles',
       permission: 'VEHICLE_READ',
+    },
+    {
+      icon: <Package size={20} />,
+      label: 'Catálogo e inventario',
+      path: '/catalog',
+      permission: 'CATALOG_MANAGE',
+    },
+    {
+      icon: <Wrench size={20} />,
+      label: 'Mecánicos',
+      path: '/mechanics',
+      permission: 'MECHANIC_MANAGE',
     },
     {
       icon: <Users size={20} />,

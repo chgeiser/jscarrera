@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,7 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 import cl.jscarrera.taller.common.BusinessException;
 import cl.jscarrera.taller.common.CurrentUser;
 import cl.jscarrera.taller.common.NotFoundException;
+import cl.jscarrera.taller.catalog.CatalogService;
+import cl.jscarrera.taller.catalog.SparePart;
+import cl.jscarrera.taller.catalog.WorkService;
 import cl.jscarrera.taller.customer.CustomerService;
+import cl.jscarrera.taller.mechanic.Mechanic;
+import cl.jscarrera.taller.mechanic.MechanicService;
 import cl.jscarrera.taller.vehicle.Vehicle;
 import cl.jscarrera.taller.vehicle.VehicleService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +34,10 @@ public class WorkOrderService {
     private final VehicleHistoryRepository vehicleHistoryRepository;
     private final VehicleService vehicleService;
     private final CustomerService customerService;
+    private final WorkOrderPartRepository partRepository;
+    private final WorkOrderMechanicRepository orderMechanicRepository;
+    private final MechanicService mechanicService;
+    private final CatalogService catalogService;
     private final CurrentUser currentUser;
     private final jakarta.persistence.EntityManager entityManager;
 
@@ -108,6 +119,9 @@ public class WorkOrderService {
             o.setDeliveredAt(null);
         }
         o.setStatus(to);
+        if (to == WorkOrderStatus.CANCELLED) {
+            releaseAllParts(o);
+        }
         record(o, from, to, req.comment());
         vehicleHistoryRepository.save(VehicleHistory.builder()
             .vehicleId(o.getVehicleId()).orderId(o.getId()).eventType("STATUS_CHANGE")
@@ -139,7 +153,9 @@ public class WorkOrderService {
     @Transactional
     public WorkOrderDtos.Detail removeItem(Long id, Long itemId) {
         WorkOrder o = editable(id);
-        itemRepository.delete(findItem(id, itemId));
+        WorkOrderItem item = findItem(id, itemId);
+        partRepository.findByItemId(itemId).forEach(p -> releasePart(o, p));
+        itemRepository.delete(item);
         itemRepository.flush();
         recalc(o);
         return detail(o);
@@ -154,17 +170,118 @@ public class WorkOrderService {
         i.setLaborPrice(r.laborPrice() == null ? BigDecimal.ZERO : r.laborPrice());
         i.setLaborCost(r.laborCost() == null ? BigDecimal.ZERO : r.laborCost());
         i.setPublicVisible(r.publicVisible() == null || r.publicVisible());
+        i.setMechanicId(r.mechanicId() == null ? null : mechanicService.find(r.mechanicId()).getId());
+        if (r.serviceId() == null) {
+            i.setServiceId(null);
+        } else {
+            WorkService s = catalogService.findService(r.serviceId());
+            i.setServiceId(s.getId());
+            if (r.laborPrice() == null) {
+                i.setLaborPrice(s.getLaborPrice());
+            }
+            if (r.laborCost() == null) {
+                i.setLaborCost(s.getEstimatedCost());
+            }
+            if (r.minutesUsed() == null) {
+                i.setMinutesUsed(s.getEstimatedMinutes());
+            }
+        }
     }
 
-    /** Total = (suma de mano de obra - descuento) + IVA. */
+    @Transactional
+    public WorkOrderDtos.Detail addPart(Long id, Long itemId, WorkOrderDtos.PartRequest req) {
+        WorkOrder o = editable(id);
+        findItem(id, itemId);
+        String description = req.description();
+        BigDecimal price = req.salePrice();
+        BigDecimal cost = BigDecimal.ZERO;
+        if (req.partId() != null) {
+            SparePart sp = catalogService.findPart(req.partId());
+            if (!sp.isActive()) {
+                throw new BusinessException("El repuesto está inactivo");
+            }
+            description = description == null || description.isBlank() ? sp.getName() : description;
+            price = price == null ? sp.getUnitPrice() : price;
+            cost = sp.getUnitCost();
+            catalogService.consume(sp.getId(), req.quantity(), id, "Consumo OT " + o.getNumber());
+        } else if (description == null || description.isBlank()) {
+            throw new BusinessException("Indique un repuesto o una descripción");
+        }
+        partRepository.save(WorkOrderPart.builder().itemId(itemId).partId(req.partId()).description(description.trim())
+            .quantity(req.quantity()).salePrice(price == null ? BigDecimal.ZERO : price).costPrice(cost)
+            .publicVisible(req.publicVisible() == null || req.publicVisible()).build());
+        recalc(o);
+        return detail(o);
+    }
+
+    @Transactional
+    public WorkOrderDtos.Detail removePart(Long id, Long itemId, Long partLineId) {
+        WorkOrder o = editable(id);
+        findItem(id, itemId);
+        WorkOrderPart line = partRepository.findById(partLineId).filter(p -> p.getItemId().equals(itemId))
+            .orElseThrow(() -> new NotFoundException("Repuesto de la orden no encontrado"));
+        releasePart(o, line);
+        partRepository.delete(line);
+        partRepository.flush();
+        recalc(o);
+        return detail(o);
+    }
+
+    @Transactional
+    public WorkOrderDtos.Detail assignMechanic(Long id, Long mechanicId, WorkOrderDtos.MechanicRequest req) {
+        WorkOrder o = editable(id);
+        Mechanic m = mechanicService.find(mechanicId);
+        if (!m.isActive()) {
+            throw new BusinessException("El mecánico está inactivo");
+        }
+        WorkOrderMechanic.Key key = new WorkOrderMechanic.Key(id, mechanicId);
+        WorkOrderMechanic wm = orderMechanicRepository.findById(key)
+            .orElseGet(() -> WorkOrderMechanic.builder().orderId(id).mechanicId(mechanicId).build());
+        wm.setHoursWorked(req.hoursWorked() == null ? BigDecimal.ZERO : req.hoursWorked());
+        wm.setActivity(req.activity());
+        orderMechanicRepository.saveAndFlush(wm);
+        recalc(o);
+        return detail(o);
+    }
+
+    @Transactional
+    public WorkOrderDtos.Detail unassignMechanic(Long id, Long mechanicId) {
+        WorkOrder o = editable(id);
+        orderMechanicRepository.deleteById(new WorkOrderMechanic.Key(id, mechanicId));
+        orderMechanicRepository.flush();
+        return detail(o);
+    }
+
+    private void releasePart(WorkOrder o, WorkOrderPart line) {
+        if (line.getPartId() != null) {
+            catalogService.restore(line.getPartId(), line.getQuantity(), o.getId(),
+                "Devolución OT " + o.getNumber());
+        }
+    }
+
+    private void releaseAllParts(WorkOrder o) {
+        List<Long> itemIds = itemRepository.findByOrderIdOrderByIdAsc(o.getId()).stream().map(WorkOrderItem::getId).toList();
+        if (!itemIds.isEmpty()) {
+            partRepository.findByItemIdInOrderByIdAsc(itemIds).forEach(p -> releasePart(o, p));
+        }
+    }
+
+    /** Total = (mano de obra + repuestos - descuento) + IVA; recalcula comisiones de mecánicos. */
     private void recalc(WorkOrder o) {
-        BigDecimal subtotal = itemRepository.findByOrderIdOrderByIdAsc(o.getId()).stream()
-            .map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<WorkOrderItem> items = itemRepository.findByOrderIdOrderByIdAsc(o.getId());
+        BigDecimal labor = items.stream().map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal subtotal = labor.add(partRepository.sumSale(o.getId()));
         BigDecimal net = subtotal.subtract(o.getDiscount()).max(BigDecimal.ZERO);
         BigDecimal tax = net.multiply(o.getTaxRate()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         o.setTotalBilled(net.add(tax));
-    }
 
+        for (WorkOrderMechanic wm : orderMechanicRepository.findByOrderId(o.getId())) {
+            BigDecimal base = items.stream().filter(i -> wm.getMechanicId().equals(i.getMechanicId()))
+                .map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal pct = mechanicService.find(wm.getMechanicId()).getCommissionPct();
+            wm.setCommissionAmount(base.multiply(pct).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
+        }
+    }
     private void record(WorkOrder o, WorkOrderStatus from, WorkOrderStatus to, String comment) {
         historyRepository.save(WorkOrderStatusHistory.builder()
             .orderId(o.getId()).fromStatus(from).toStatus(to).changedBy(currentUser.id()).comment(comment).build());
@@ -183,17 +300,28 @@ public class WorkOrderService {
             .orElseThrow(() -> new NotFoundException("Ítem no encontrado"));
     }
 
-    private WorkOrder find(Long id) {
+    @Transactional(readOnly = true)
+    public WorkOrder find(Long id) {
         return repository.findById(id).orElseThrow(() -> new NotFoundException("Orden no encontrada"));
     }
 
     private WorkOrderDtos.Detail detail(WorkOrder o) {
-        List<WorkOrderDtos.ItemResponse> items = itemRepository.findByOrderIdOrderByIdAsc(o.getId()).stream()
-            .map(WorkOrderDtos.ItemResponse::from).toList();
+        List<WorkOrderItem> itemEntities = itemRepository.findByOrderIdOrderByIdAsc(o.getId());
+        Map<Long, List<WorkOrderDtos.PartResponse>> partsByItem = itemEntities.isEmpty() ? Map.of()
+            : partRepository.findByItemIdInOrderByIdAsc(itemEntities.stream().map(WorkOrderItem::getId).toList())
+                .stream().collect(Collectors.groupingBy(WorkOrderPart::getItemId,
+                    Collectors.mapping(WorkOrderDtos.PartResponse::from, Collectors.toList())));
+        List<WorkOrderDtos.ItemResponse> items = itemEntities.stream()
+            .map(i -> WorkOrderDtos.ItemResponse.from(i, partsByItem.getOrDefault(i.getId(), List.of()))).toList();
+        List<WorkOrderDtos.MechanicResponse> mechanics = orderMechanicRepository.findByOrderId(o.getId()).stream()
+            .map(wm -> new WorkOrderDtos.MechanicResponse(wm.getMechanicId(),
+                mechanicService.find(wm.getMechanicId()).getFullName(), wm.getHoursWorked(), wm.getActivity(),
+                wm.getCommissionAmount())).toList();
         List<WorkOrderDtos.HistoryResponse> history = historyRepository
             .findByOrderIdOrderByChangedAtAscIdAsc(o.getId()).stream().map(WorkOrderDtos.HistoryResponse::from).toList();
+        BigDecimal labor = itemEntities.stream().map(WorkOrderItem::getLaborPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new WorkOrderDtos.Detail(WorkOrderDtos.Summary.from(o), o.getEntryMileage(), o.getFuelLevel(),
             o.getCustomerComplaint(), o.getInitialDiagnosis(), o.getNotes(), o.getDiscount(), o.getTaxRate(),
-            items, history, List.copyOf(o.getStatus().next()));
+            labor, partRepository.sumSale(o.getId()), items, mechanics, history, List.copyOf(o.getStatus().next()));
     }
 }

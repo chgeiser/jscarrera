@@ -69,4 +69,31 @@ public class WorkOrderController {
     public WorkOrderDtos.Detail removeItem(@PathVariable Long id, @PathVariable Long itemId) {
         return service.removeItem(id, itemId);
     }
+
+    @PostMapping("/{id}/items/{itemId}/parts")
+    @PreAuthorize("hasAuthority('ORDER_WORK')")
+    public WorkOrderDtos.Detail addPart(@PathVariable Long id, @PathVariable Long itemId,
+                                        @Valid @RequestBody WorkOrderDtos.PartRequest req) {
+        return service.addPart(id, itemId, req);
+    }
+
+    @DeleteMapping("/{id}/items/{itemId}/parts/{partLineId}")
+    @PreAuthorize("hasAuthority('ORDER_WORK')")
+    public WorkOrderDtos.Detail removePart(@PathVariable Long id, @PathVariable Long itemId,
+                                           @PathVariable Long partLineId) {
+        return service.removePart(id, itemId, partLineId);
+    }
+
+    @PutMapping("/{id}/mechanics/{mechanicId}")
+    @PreAuthorize("hasAnyAuthority('ORDER_CREATE','ORDER_WORK')")
+    public WorkOrderDtos.Detail assignMechanic(@PathVariable Long id, @PathVariable Long mechanicId,
+                                               @Valid @RequestBody WorkOrderDtos.MechanicRequest req) {
+        return service.assignMechanic(id, mechanicId, req);
+    }
+
+    @DeleteMapping("/{id}/mechanics/{mechanicId}")
+    @PreAuthorize("hasAnyAuthority('ORDER_CREATE','ORDER_WORK')")
+    public WorkOrderDtos.Detail unassignMechanic(@PathVariable Long id, @PathVariable Long mechanicId) {
+        return service.unassignMechanic(id, mechanicId);
+    }
 }

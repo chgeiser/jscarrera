@@ -324,3 +324,5 @@ All components are:
 **Commit Hash**: 61e4829
 **Total Files Changed**: 76
 **Total Lines Added**: 4914
+
+- Fase 4 (catálogo, mecánicos, repuestos, informes, adjuntos, PDF): ver [PHASE4.md](PHASE4.md).
