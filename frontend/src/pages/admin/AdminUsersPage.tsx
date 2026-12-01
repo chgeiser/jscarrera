@@ -37,7 +37,7 @@ export const AdminUsersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Usuarios</h1>
-        {hasPermission('USER_CREATE') && (
+        {hasPermission('USER_MANAGE') && (
           <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
             <Plus size={20} />
             Nuevo Usuario
@@ -97,13 +97,13 @@ export const AdminUsersPage: React.FC = () => {
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                  {hasPermission('USER_UPDATE') && (
+                  {hasPermission('USER_MANAGE') && (
                     <button className="text-blue-600 hover:text-blue-700 inline-flex items-center gap-1">
                       <Edit2 size={16} />
                       Editar
                     </button>
                   )}
-                  {hasPermission('USER_DELETE') && (
+                  {hasPermission('USER_MANAGE') && (
                     <button className="text-red-600 hover:text-red-700 inline-flex items-center gap-1">
                       <Trash2 size={16} />
                       Eliminar

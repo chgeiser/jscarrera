@@ -21,21 +21,21 @@ public class UserController {
     private UserService userService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('USER_READ')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<List<UserDTO>> getAllUsers() {
         log.info("Getting all users");
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('USER_READ')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<UserDTO> getUserById(@PathVariable Long id) {
         log.info("Getting user: {}", id);
         return ResponseEntity.ok(userService.getUserById(id));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('USER_CREATE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<UserDTO> createUser(@RequestBody CreateUserRequest request) {
         log.info("Creating user: {}", request.getUsername());
         UserDTO user = userService.createUser(request);
@@ -43,7 +43,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('USER_UPDATE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<UserDTO> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequest request) {
         log.info("Updating user: {}", id);
         UserDTO user = userService.updateUser(id, request);
@@ -51,7 +51,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('USER_DELETE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         log.info("Deleting user: {}", id);
         userService.deleteUser(id);

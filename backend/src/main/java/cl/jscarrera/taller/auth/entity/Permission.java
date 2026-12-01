@@ -18,8 +18,5 @@ public class Permission {
     private String code;
 
     @Column(nullable = false)
-    private String name;
-
-    @Column
     private String description;
 }

@@ -16,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.stream.Collectors;
 
@@ -48,7 +49,7 @@ public class AuthService {
             throw new RuntimeException("Invalid username or password");
         }
 
-        user.setLastLogin(LocalDateTime.now());
+        user.setLastLoginAt(Instant.now());
         userRepository.save(user);
 
         var permissions = user.getRole().getPermissions().stream()
@@ -66,6 +67,7 @@ public class AuthService {
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
+                .fullName(user.getFullName())
                 .role(user.getRole().getCode())
                 .active(user.getActive())
                 .build())
@@ -107,6 +109,7 @@ public class AuthService {
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
+                .fullName(user.getFullName())
                 .role(user.getRole().getCode())
                 .active(user.getActive())
                 .build())
@@ -119,7 +122,7 @@ public class AuthService {
         RefreshToken refreshToken = RefreshToken.builder()
             .user(user)
             .tokenHash(tokenHash)
-            .expiresAt(LocalDateTime.now().plusDays(7))
+            .expiresAt(Instant.now().plus(7, ChronoUnit.DAYS))
             .build();
         refreshTokenRepository.save(refreshToken);
     }

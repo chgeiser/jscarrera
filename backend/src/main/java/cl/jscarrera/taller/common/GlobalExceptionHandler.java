@@ -28,6 +28,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, "Acceso denegado", List.of());
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    ResponseEntity<ApiError> notFound(NotFoundException ex) {
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ResponseEntity<ApiError> conflict(ConflictException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), List.of());
+    }
+
+    @ExceptionHandler(BusinessException.class)
+    ResponseEntity<ApiError> business(BusinessException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), List.of());
+    }
+
     private ResponseEntity<ApiError> build(HttpStatus status, String message, List<String> details) {
         return ResponseEntity.status(status)
                 .body(new ApiError(Instant.now(), status.value(), message, details));

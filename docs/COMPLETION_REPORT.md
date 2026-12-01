@@ -246,6 +246,8 @@ CORS_ALLOWED_ORIGINS=https://yourdomain.com
 VITE_API_BASE_URL=https://api.yourdomain.com
 ```
 
+> **Actualización:** Fase 3 (clientes, vehículos, QR y órdenes de trabajo) implementada. Ver [PHASE3.md](PHASE3.md).
+
 ## Phase 3 Roadmap
 
 ### Planned Features

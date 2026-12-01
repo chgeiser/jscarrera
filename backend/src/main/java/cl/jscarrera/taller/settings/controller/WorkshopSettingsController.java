@@ -19,21 +19,21 @@ public class WorkshopSettingsController {
     private WorkshopSettingsService settingsService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('SETTINGS_READ')")
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public ResponseEntity<List<SettingsDTO>> getAllSettings() {
         log.info("Getting all settings");
         return ResponseEntity.ok(settingsService.getAllSettings());
     }
 
     @GetMapping("/{key}")
-    @PreAuthorize("hasAuthority('SETTINGS_READ')")
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public ResponseEntity<SettingsDTO> getSettingByKey(@PathVariable String key) {
         log.info("Getting setting: {}", key);
         return ResponseEntity.ok(settingsService.getSettingByKey(key));
     }
 
     @PutMapping("/{key}")
-    @PreAuthorize("hasAuthority('SETTINGS_UPDATE')")
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public ResponseEntity<SettingsDTO> updateSetting(@PathVariable String key, @RequestBody SettingsDTO request) {
         log.info("Updating setting: {}", key);
         SettingsDTO setting = settingsService.updateSetting(key, request.getValue());
@@ -41,7 +41,7 @@ public class WorkshopSettingsController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('SETTINGS_CREATE')")
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public ResponseEntity<SettingsDTO> createSetting(@RequestBody SettingsDTO request) {
         log.info("Creating setting: {}", request.getKey());
         SettingsDTO setting = settingsService.createSetting(request);
@@ -49,7 +49,7 @@ public class WorkshopSettingsController {
     }
 
     @DeleteMapping("/{key}")
-    @PreAuthorize("hasAuthority('SETTINGS_DELETE')")
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public ResponseEntity<Void> deleteSetting(@PathVariable String key) {
         log.info("Deleting setting: {}", key);
         settingsService.deleteSetting(key);

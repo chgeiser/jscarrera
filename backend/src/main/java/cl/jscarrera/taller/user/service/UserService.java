@@ -64,6 +64,7 @@ public class UserService {
         User user = User.builder()
             .username(request.getUsername())
             .email(request.getEmail())
+            .fullName(request.getFullName())
             .passwordHash(passwordEncoder.encode(request.getPassword()))
             .role(role)
             .active(true)
@@ -84,6 +85,10 @@ public class UserService {
                 throw new RuntimeException("Email already exists");
             }
             user.setEmail(request.getEmail());
+        }
+
+        if (request.getFullName() != null) {
+            user.setFullName(request.getFullName());
         }
 
         if (request.getRoleId() != null) {
@@ -113,6 +118,7 @@ public class UserService {
             .id(user.getId())
             .username(user.getUsername())
             .email(user.getEmail())
+            .fullName(user.getFullName())
             .role(user.getRole().getCode())
             .active(user.getActive())
             .build();

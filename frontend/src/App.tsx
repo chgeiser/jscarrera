@@ -7,6 +7,9 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { Layout } from './components/layout/Layout';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { CustomersPage } from './pages/customers/CustomersPage';
+import { VehiclesPage } from './pages/vehicles/VehiclesPage';
+import { OrdersPage } from './pages/orders/OrdersPage';
 import './tailwind.css';
 
 export default function App() {
@@ -39,7 +42,7 @@ export default function App() {
         <Route
           path="/admin/users"
           element={
-            <ProtectedRoute requiredPermission="USER_READ">
+            <ProtectedRoute requiredPermission="USER_MANAGE">
               <Layout>
                 <AdminUsersPage />
               </Layout>
@@ -47,6 +50,39 @@ export default function App() {
           }
         />
         
+        <Route
+          path="/customers"
+          element={
+            <ProtectedRoute requiredPermission="CUSTOMER_READ">
+              <Layout>
+                <CustomersPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/vehicles"
+          element={
+            <ProtectedRoute requiredPermission="VEHICLE_READ">
+              <Layout>
+                <VehiclesPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute requiredPermission="ORDER_READ_ALL">
+              <Layout>
+                <OrdersPage />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/app/*" element={<AppHome />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

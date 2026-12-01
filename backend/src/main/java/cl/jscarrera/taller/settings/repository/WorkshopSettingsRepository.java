@@ -7,6 +7,6 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface WorkshopSettingsRepository extends JpaRepository<WorkshopSettings, Long> {
+public interface WorkshopSettingsRepository extends JpaRepository<WorkshopSettings, String> {
     Optional<WorkshopSettings> findByKey(String key);
 }

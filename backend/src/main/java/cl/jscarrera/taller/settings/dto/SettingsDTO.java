@@ -9,5 +9,4 @@ import lombok.*;
 public class SettingsDTO {
     private String key;
     private String value;
-    private String description;
 }

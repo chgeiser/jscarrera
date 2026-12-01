@@ -45,7 +45,6 @@ public class PermissionService {
         }
         Permission permission = Permission.builder()
             .code(dto.getCode())
-            .name(dto.getName())
             .description(dto.getDescription())
             .build();
         Permission saved = permissionRepository.save(permission);
@@ -56,7 +55,6 @@ public class PermissionService {
     public PermissionDTO updatePermission(Long id, PermissionDTO dto) {
         Permission permission = permissionRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Permission not found"));
-        permission.setName(dto.getName());
         permission.setDescription(dto.getDescription());
         Permission updated = permissionRepository.save(permission);
         return toDTO(updated);
@@ -74,7 +72,6 @@ public class PermissionService {
         return PermissionDTO.builder()
             .id(permission.getId())
             .code(permission.getCode())
-            .name(permission.getName())
             .description(permission.getDescription())
             .build();
     }

@@ -46,7 +46,6 @@ public class RoleService {
         Role role = Role.builder()
             .code(dto.getCode())
             .name(dto.getName())
-            .description(dto.getDescription())
             .build();
         Role saved = roleRepository.save(role);
         return toDTO(saved);
@@ -57,7 +56,6 @@ public class RoleService {
         Role role = roleRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Role not found"));
         role.setName(dto.getName());
-        role.setDescription(dto.getDescription());
         Role updated = roleRepository.save(role);
         return toDTO(updated);
     }
@@ -75,7 +73,7 @@ public class RoleService {
             .id(role.getId())
             .code(role.getCode())
             .name(role.getName())
-            .description(role.getDescription())
+            .systemRole(role.isSystemRole())
             .build();
     }
 }

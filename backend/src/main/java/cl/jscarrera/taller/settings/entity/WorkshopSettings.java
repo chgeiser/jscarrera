@@ -3,23 +3,29 @@ package cl.jscarrera.taller.settings.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "workshop_settings")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class WorkshopSettings {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false, unique = true)
+    @Column(name = "setting_key")
     private String key;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "setting_value", nullable = false, columnDefinition = "TEXT")
     private String value;
 
-    @Column
-    private String description;
+    @Column(name = "updated_at", nullable = false)
+    @Builder.Default
+    private Instant updatedAt = Instant.now();
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
 }

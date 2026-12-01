@@ -50,7 +50,6 @@ public class WorkshopSettingsService {
         WorkshopSettings setting = WorkshopSettings.builder()
             .key(dto.getKey())
             .value(dto.getValue())
-            .description(dto.getDescription())
             .build();
         WorkshopSettings saved = settingsRepository.save(setting);
         return toDTO(saved);
@@ -68,7 +67,6 @@ public class WorkshopSettingsService {
         return SettingsDTO.builder()
             .key(setting.getKey())
             .value(setting.getValue())
-            .description(setting.getDescription())
             .build();
     }
 }

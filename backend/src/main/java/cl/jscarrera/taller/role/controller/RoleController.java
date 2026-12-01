@@ -19,21 +19,21 @@ public class RoleController {
     private RoleService roleService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('ROLE_READ')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<List<RoleDTO>> getAllRoles() {
         log.info("Getting all roles");
         return ResponseEntity.ok(roleService.getAllRoles());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_READ')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<RoleDTO> getRoleById(@PathVariable Long id) {
         log.info("Getting role: {}", id);
         return ResponseEntity.ok(roleService.getRoleById(id));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('ROLE_CREATE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<RoleDTO> createRole(@RequestBody RoleDTO request) {
         log.info("Creating role: {}", request.getCode());
         RoleDTO role = roleService.createRole(request);
@@ -41,7 +41,7 @@ public class RoleController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_UPDATE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<RoleDTO> updateRole(@PathVariable Long id, @RequestBody RoleDTO request) {
         log.info("Updating role: {}", id);
         RoleDTO role = roleService.updateRole(id, request);
@@ -49,7 +49,7 @@ public class RoleController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('ROLE_DELETE')")
+    @PreAuthorize("hasAuthority('USER_MANAGE')")
     public ResponseEntity<Void> deleteRole(@PathVariable Long id) {
         log.info("Deleting role: {}", id);
         roleService.deleteRole(id);

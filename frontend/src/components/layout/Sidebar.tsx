@@ -6,6 +6,8 @@ import {
   Settings, 
   Shield,
   BarChart3,
+  Car,
+  UserSquare,
   Menu,
   X
 } from 'lucide-react';
@@ -38,25 +40,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       icon: <BarChart3 size={20} />,
       label: 'Órdenes de Servicio',
       path: '/orders',
-      permission: 'ORDER_READ',
+      permission: 'ORDER_READ_ALL',
+    },
+    {
+      icon: <UserSquare size={20} />,
+      label: 'Clientes',
+      path: '/customers',
+      permission: 'CUSTOMER_READ',
+    },
+    {
+      icon: <Car size={20} />,
+      label: 'Vehículos',
+      path: '/vehicles',
+      permission: 'VEHICLE_READ',
     },
     {
       icon: <Users size={20} />,
       label: 'Usuarios',
       path: '/admin/users',
-      permission: 'USER_READ',
+      permission: 'USER_MANAGE',
     },
     {
       icon: <Shield size={20} />,
       label: 'Roles',
       path: '/admin/roles',
-      permission: 'ROLE_READ',
+      permission: 'USER_MANAGE',
     },
     {
       icon: <Settings size={20} />,
       label: 'Configuración',
       path: '/admin/settings',
-      permission: 'SETTINGS_READ',
+      permission: 'SETTINGS_MANAGE',
     },
   ];
 

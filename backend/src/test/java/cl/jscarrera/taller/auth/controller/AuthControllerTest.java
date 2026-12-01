@@ -50,7 +50,7 @@ public class AuthControllerTest {
         // Create test role with permissions
         Permission permission = Permission.builder()
             .code("TEST_PERMISSION")
-            .name("Test Permission")
+            //.name("Test Permission")
             .build();
         permissionRepository.save(permission);
 
