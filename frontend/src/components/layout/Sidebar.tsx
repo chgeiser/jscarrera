@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -32,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { hasPermission } = usePermissions();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const menuItems: MenuItem[] = [
     {
@@ -97,6 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen) return;
+    closeButtonRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -133,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <p className="text-lg font-bold tracking-tight">JS Carrera</p>
               <p className="text-xs text-gray-400 mt-1">Gestión de taller</p>
             </div>
-            <button onClick={onClose} className="lg:hidden inline-flex h-11 w-11 items-center justify-center border-0 bg-transparent cursor-pointer rounded-lg hover:bg-gray-800" aria-label="Cerrar menú">
+            <button ref={closeButtonRef} onClick={onClose} className="lg:hidden inline-flex h-11 w-11 items-center justify-center border-0 bg-transparent cursor-pointer rounded-lg hover:bg-gray-800" aria-label="Cerrar menú">
               <X size={20} />
             </button>
           </div>
