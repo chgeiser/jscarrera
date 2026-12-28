@@ -22,8 +22,10 @@ export default function Hero() {
             <li><strong>Recepción</strong><span>hasta {pad(CONFIG.lastSlotHour)}:00 hrs.</span></li>
           </ul>
         </div>
-        <div className="hero__logo">
-          <img src="/logo.png" alt="" />
+        <div className="hero__logo border-l border-gray-700 pl-6 sm:pl-10 py-4" aria-hidden="true">
+          <p className="text-sm font-semibold tracking-widest uppercase text-gray-400">JS Carrera / Taller mecánico</p>
+          <p className="mt-5 text-3xl sm:text-5xl font-semibold tracking-tight text-white">Precisión en cada detalle.</p>
+          <p className="mt-6 text-sm text-gray-400">Mantención · Diagnóstico · Reparación</p>
         </div>
       </div>
     </section>

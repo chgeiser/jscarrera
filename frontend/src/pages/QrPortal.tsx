@@ -139,7 +139,7 @@ export default function QrPortal() {
           <p>© 2024 JS Carrera. Portal público de historial de vehículos.</p>
           <p className="mt-2">
             <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-2"></span>
-            Esta información se actualiza automáticamente.
+            La información se consulta al abrir esta página.
           </p>
         </div>
       </footer>

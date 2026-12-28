@@ -6,7 +6,6 @@ const AGENDA_LINK = waLink('Hola, quisiera agendar una hora.');
 const LINKS: [string, string, boolean?][] = [
   ['#servicios', 'Servicios'],
   ['#trabajos', 'Trabajos'],
-  [AGENDA_LINK, 'Agenda', true],
   ['#contacto', 'Contacto'],
 ];
 

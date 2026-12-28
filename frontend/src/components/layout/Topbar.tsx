@@ -20,7 +20,7 @@ export const Topbar: React.FC = () => {
       <div className="flex items-center gap-4">
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+          className="inline-flex h-11 w-11 items-center justify-center border-0 bg-transparent cursor-pointer rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
           title={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
           aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
         >
@@ -30,7 +30,7 @@ export const Topbar: React.FC = () => {
         <div className="relative">
           <button
             onClick={() => setShowMenu(!showMenu)}
-            className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+            className="flex items-center gap-3 p-2 border-0 bg-transparent cursor-pointer rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
             aria-label="Menú de usuario"
             aria-expanded={showMenu}
           >
@@ -52,7 +52,7 @@ export const Topbar: React.FC = () => {
               </div>
               <button
                 onClick={handleLogout}
-                className="w-full text-left px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center gap-2 transition"
+                className="w-full text-left px-4 py-2 border-0 bg-transparent cursor-pointer text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center gap-2 transition"
               >
                 <LogOut size={16} />
                 Cerrar sesión

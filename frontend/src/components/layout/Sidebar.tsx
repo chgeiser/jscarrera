@@ -1,10 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   Users, 
-  Settings, 
-  Shield,
   BarChart3,
   Car,
   UserSquare,
@@ -95,19 +93,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       path: '/admin/users',
       permission: 'USER_MANAGE',
     },
-    {
-      icon: <Shield size={20} />,
-      label: 'Roles',
-      path: '/admin/roles',
-      permission: 'USER_MANAGE',
-    },
-    {
-      icon: <Settings size={20} />,
-      label: 'Configuración',
-      path: '/admin/settings',
-      permission: 'SETTINGS_MANAGE',
-    },
   ];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   const visibleItems = menuItems.filter(
     (item) => !item.permission || hasPermission(item.permission)
@@ -129,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
       <div
         className={`fixed lg:relative left-0 top-0 h-screen w-64 shrink-0 overflow-y-auto bg-gray-900 dark:bg-gray-950 text-white transform transition-transform duration-300 z-50 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          isOpen ? 'translate-x-0' : 'hidden lg:block lg:translate-x-0'
         }`}
       >
         <div className="px-6 py-6 border-b border-gray-700">
@@ -138,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <p className="text-lg font-bold tracking-tight">JS Carrera</p>
               <p className="text-xs text-gray-400 mt-1">Gestión de taller</p>
             </div>
-            <button onClick={onClose} className="lg:hidden" aria-label="Cerrar menú">
+            <button onClick={onClose} className="lg:hidden inline-flex h-11 w-11 items-center justify-center border-0 bg-transparent cursor-pointer rounded-lg hover:bg-gray-800" aria-label="Cerrar menú">
               <X size={20} />
             </button>
           </div>
@@ -150,10 +145,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               key={item.path}
               onClick={() => handleNavigation(item.path)}
               aria-current={location.pathname === item.path ? 'page' : undefined}
-              className={`w-full text-left px-4 py-3 rounded-md flex items-center gap-3 text-sm font-medium transition ${
+              className={`w-full text-left px-4 py-3 border-0 cursor-pointer rounded-md flex items-center gap-3 text-sm font-medium transition ${
                 location.pathname === item.path
                   ? 'bg-blue-600 text-white'
-                  : 'text-gray-300 hover:bg-gray-800'
+                  : 'bg-transparent text-gray-300 hover:bg-gray-800'
               }`}
             >
               {item.icon}
@@ -166,12 +161,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   );
 };
 
-export const TopbarMenuButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+export const TopbarMenuButton: React.FC<{ onClick: () => void; buttonRef: React.RefObject<HTMLButtonElement>; isOpen: boolean }> = ({ onClick, buttonRef, isOpen }) => {
   return (
     <button
       onClick={onClick}
-      className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+      ref={buttonRef}
+      className="lg:hidden inline-flex h-11 w-11 items-center justify-center border-0 bg-transparent cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
       aria-label="Abrir menú"
+      aria-expanded={isOpen}
     >
       <Menu size={20} />
     </button>
