@@ -7,12 +7,12 @@ interface VehicleDetailsCardProps {
 
 export default function VehicleDetailsCard({ vehicle }: VehicleDetailsCardProps) {
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="bg-white border border-gray-200 rounded-lg p-6">
       <div className="flex items-start gap-4">
         <div className="bg-blue-100 p-3 rounded-lg">
           <Car className="w-8 h-8 text-blue-600" />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <h2 className="text-2xl font-bold text-gray-900">
             {vehicle.brand} {vehicle.model}
           </h2>

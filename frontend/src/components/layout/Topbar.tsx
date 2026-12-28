@@ -14,14 +14,15 @@ export const Topbar: React.FC = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center">
-      <div className="flex-1" />
+    <div className="flex-1 min-w-0 py-3 flex justify-between items-center">
+      <p className="hidden sm:block text-sm font-medium text-gray-500 dark:text-gray-400">Panel de gestión</p>
 
       <div className="flex items-center gap-4">
         <button
           onClick={toggleTheme}
           className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
-          title="Toggle theme"
+          title={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+          aria-label={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
         >
           {isDark ? <Sun size={20} /> : <Moon size={20} />}
         </button>
@@ -30,8 +31,10 @@ export const Topbar: React.FC = () => {
           <button
             onClick={() => setShowMenu(!showMenu)}
             className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+            aria-label="Menú de usuario"
+            aria-expanded={showMenu}
           >
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
+            <div className="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center">
               <User size={16} className="text-white" />
             </div>
             <div className="text-left">

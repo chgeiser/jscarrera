@@ -6,7 +6,7 @@ import { usePermissions } from '../../hooks/usePermissions';
 const msg = (e: unknown) => (axios.isAxiosError(e) ? (e.response?.data?.message ?? e.message) : String(e));
 const money = (n: number) => n.toLocaleString('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 });
 const inp = 'border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white';
-const card = 'bg-white dark:bg-gray-800 rounded-lg shadow p-4';
+const card = 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5';
 
 const Kpi: React.FC<{ label: string; value: string | number; warn?: boolean }> = ({ label, value, warn }) => (
   <div className={card}>
@@ -51,7 +51,7 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input type="date" className={inp} value={from} onChange={(e) => setFrom(e.target.value)} />
           <input type="date" className={inp} value={to} onChange={(e) => setTo(e.target.value)} />
         </div>

@@ -8,7 +8,7 @@ import WhatsAppFloat from '../components/WhatsAppFloat';
 
 export default function Home() {
   return (
-    <>
+    <div className="public-site">
       <Header />
       <main>
         <Hero />
@@ -18,6 +18,6 @@ export default function Home() {
       </main>
       <Footer />
       <WhatsAppFloat />
-    </>
+    </div>
   );
 }

@@ -128,25 +128,29 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       )}
 
       <div
-        className={`fixed lg:relative left-0 top-0 h-screen w-64 bg-gray-900 dark:bg-gray-950 text-white transform transition-transform duration-300 z-50 ${
+        className={`fixed lg:relative left-0 top-0 h-screen w-64 shrink-0 overflow-y-auto bg-gray-900 dark:bg-gray-950 text-white transform transition-transform duration-300 z-50 ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-6 border-b border-gray-800">
+        <div className="px-6 py-6 border-b border-gray-700">
           <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold">JS Carrera</h1>
-            <button onClick={onClose} className="lg:hidden">
+            <div>
+              <p className="text-lg font-bold tracking-tight">JS Carrera</p>
+              <p className="text-xs text-gray-400 mt-1">Gestión de taller</p>
+            </div>
+            <button onClick={onClose} className="lg:hidden" aria-label="Cerrar menú">
               <X size={20} />
             </button>
           </div>
         </div>
 
-        <nav className="mt-8 space-y-2 px-4">
+        <nav className="mt-6 space-y-1 px-3 pb-6" aria-label="Navegación principal">
           {visibleItems.map((item) => (
             <button
               key={item.path}
               onClick={() => handleNavigation(item.path)}
-              className={`w-full text-left px-4 py-3 rounded-lg flex items-center gap-3 transition ${
+              aria-current={location.pathname === item.path ? 'page' : undefined}
+              className={`w-full text-left px-4 py-3 rounded-md flex items-center gap-3 text-sm font-medium transition ${
                 location.pathname === item.path
                   ? 'bg-blue-600 text-white'
                   : 'text-gray-300 hover:bg-gray-800'
@@ -167,6 +171,7 @@ export const TopbarMenuButton: React.FC<{ onClick: () => void }> = ({ onClick })
     <button
       onClick={onClick}
       className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg"
+      aria-label="Abrir menú"
     >
       <Menu size={20} />
     </button>

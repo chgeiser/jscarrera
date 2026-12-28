@@ -22,13 +22,14 @@ export default function Header() {
         </a>
         <button
           className={`nav-toggle ${open ? 'is-open' : ''}`}
-          aria-label="Abrir menú"
+          aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={open}
+          aria-controls="public-navigation"
           onClick={() => setOpen(!open)}
         >
           <span /><span /><span />
         </button>
-        <nav className={`nav ${open ? 'is-open' : ''}`}>
+        <nav id="public-navigation" aria-label="Navegación principal" className={`nav ${open ? 'is-open' : ''}`}>
           {LINKS.map(([href, label, external]) => (
             <a
               key={href}
