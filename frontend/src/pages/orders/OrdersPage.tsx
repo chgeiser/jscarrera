@@ -4,9 +4,44 @@ import {
   Attachment, CatalogService, Customer, Mechanic, PaymentMethod, PaymentsView, SparePart, Vehicle, WorkOrderDetail, WorkOrderSummary,
   catalogApi, customersApi, financeApi, mechanicsApi, vehiclesApi, workOrdersApi,
 } from '../../api/domain';
+import { api } from '../../api/client';
 import { usePermissions } from '../../hooks/usePermissions';
 
 const msg = (e: unknown) => (axios.isAxiosError(e) ? (e.response?.data?.message ?? e.message) : String(e));
+
+type EditFields = {
+  fuelLevel: string;
+  customerComplaint: string;
+  initialDiagnosis: string;
+  notes: string;
+  estimatedDelivery: string;
+  discount: string;
+  taxRate: string;
+};
+
+const editFields = (detail: WorkOrderDetail): EditFields => ({
+  fuelLevel: detail.fuelLevel ?? '',
+  customerComplaint: detail.customerComplaint ?? '',
+  initialDiagnosis: detail.initialDiagnosis ?? '',
+  notes: detail.notes ?? '',
+  estimatedDelivery: detail.order.estimatedDelivery ?? '',
+  discount: String(detail.discount),
+  taxRate: String(detail.taxRate),
+});
+
+const validInstant = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, y, m, d, h, min, s, zone] = match;
+  const year = Number(y), month = Number(m), day = Number(d);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const zoneHour = zone === 'Z' ? 0 : Number(zone.slice(1, 3));
+  const zoneMinute = zone === 'Z' ? 0 : Number(zone.slice(4, 6));
+  return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]
+    && Number(h) <= 23 && Number(min) <= 59 && Number(s) <= 59
+    && zoneHour <= 18 && zoneMinute <= 59 && (zoneHour !== 18 || zoneMinute === 0);
+};
 
 export const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<WorkOrderSummary[]>([]);
@@ -27,7 +62,12 @@ export const OrdersPage: React.FC = () => {
   const [payMethods, setPayMethods] = useState<PaymentMethod[]>([]);
   const [payForm, setPayForm] = useState({ methodId: '', amount: '', reference: '' });
   const [error, setError] = useState('');
+  const [edit, setEdit] = useState<{ original: WorkOrderDetail; fields: EditFields } | null>(null);
+  const [saving, setSaving] = useState(false);
   const { hasPermission } = usePermissions();
+  const canReadCustomers = hasPermission('CUSTOMER_READ');
+  const canCreatePayment = hasPermission('PAYMENT_CREATE');
+  const canReadPayments = canCreatePayment || hasPermission('FINANCE_READ');
 
   const load = useCallback(async () => {
     try {
@@ -39,8 +79,8 @@ export const OrdersPage: React.FC = () => {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (hasPermission('CUSTOMER_READ')) customersApi.list().then((p) => setCustomers(p.content)).catch(() => undefined);
-  }, [hasPermission]);
+    if (canReadCustomers) customersApi.list().then((p) => setCustomers(p.content)).catch((e) => setError(msg(e)));
+  }, [canReadCustomers]);
   useEffect(() => {
     catalogApi.services().then((p) => setServices(p.content)).catch(() => undefined);
     catalogApi.parts().then((p) => setPartsCatalog(p.content)).catch(() => undefined);
@@ -50,15 +90,15 @@ export const OrdersPage: React.FC = () => {
     if (detail) workOrdersApi.attachments(detail.order.id).then(setAttachments).catch(() => setAttachments([]));
   }, [detail?.order.id]);
   useEffect(() => {
-    if (!detail || !(hasPermission('PAYMENT_CREATE') || hasPermission('FINANCE_READ'))) {
+    if (!detail || !canReadPayments) {
       setPayView(null);
       return;
     }
     financeApi.payments(detail.order.id).then(setPayView).catch(() => setPayView(null));
-  }, [detail?.order.id, detail?.order.totalBilled, hasPermission]);
+  }, [detail?.order.id, detail?.order.totalBilled, canReadPayments]);
   useEffect(() => {
-    if (hasPermission('PAYMENT_CREATE')) financeApi.methods().then(setPayMethods).catch(() => undefined);
-  }, [hasPermission]);
+    if (canCreatePayment) financeApi.methods().then(setPayMethods).catch((e) => setError(msg(e)));
+  }, [canCreatePayment]);
   useEffect(() => {
     if (form.customerId) {
       vehiclesApi.list('', Number(form.customerId)).then((p) => setVehicles(p.content)).catch(() => undefined);
@@ -91,6 +131,57 @@ export const OrdersPage: React.FC = () => {
     });
   };
 
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!edit || saving) return;
+    const { original, fields } = edit;
+    if (fields.fuelLevel.length > 20) {
+      setError('El nivel de combustible no puede superar 20 caracteres.');
+      return;
+    }
+    if (fields.estimatedDelivery && !validInstant(fields.estimatedDelivery)) {
+      setError('La fecha estimada debe ser válida e incluir zona horaria, por ejemplo 2026-02-01T12:30:00Z o con offset -03:00.');
+      return;
+    }
+    for (const [label, value] of [['Descuento', fields.discount], ['Impuesto', fields.taxRate]]) {
+      if (!value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0) {
+        setError(`${label} debe ser un número mayor o igual a cero.`);
+        return;
+      }
+    }
+    const initial = editFields(original);
+    const textValue = (field: 'fuelLevel' | 'customerComplaint' | 'initialDiagnosis' | 'notes') =>
+      fields[field] === initial[field] ? original[field] ?? null : fields[field] || null;
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await api.put<WorkOrderDetail>(`/work-orders/${original.order.id}`, {
+        fuelLevel: textValue('fuelLevel'),
+        customerComplaint: textValue('customerComplaint'),
+        initialDiagnosis: textValue('initialDiagnosis'),
+        notes: textValue('notes'),
+        estimatedDelivery: fields.estimatedDelivery === initial.estimatedDelivery
+          ? original.order.estimatedDelivery : fields.estimatedDelivery || null,
+        discount: fields.discount === initial.discount ? original.discount : Number(fields.discount),
+        taxRate: fields.taxRate === initial.taxRate ? original.taxRate : Number(fields.taxRate),
+      });
+      setDetail(data);
+      setEdit(null);
+      await load();
+    } catch (err) {
+      setError(msg(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancelOrder = () => {
+    if (!detail || saving || !detail.nextStatuses.includes('CANCELLED') || detail.paidTotal > 0) return;
+    if (!window.confirm(`¿Anular la OT ${detail.order.number}? Esta acción no elimina la orden.`)) return;
+    setSaving(true);
+    void run(() => workOrdersApi.changeStatus(detail.order.id, 'CANCELLED')).finally(() => setSaving(false));
+  };
+
   const addItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!detail) return;
@@ -109,7 +200,7 @@ export const OrdersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Órdenes de trabajo</h1>
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-red-600">{error}</p>}
       {hasPermission('ORDER_CREATE') && (
         <form onSubmit={create} className="flex flex-wrap gap-2">
           <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value, vehicleId: '' })}>
@@ -131,7 +222,7 @@ export const OrdersPage: React.FC = () => {
             <tr key={o.id} className="border-t dark:border-gray-700">
               <td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100">{o.number}</td><td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100">{o.statusLabel}</td>
               <td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100">{new Date(o.entryAt).toLocaleDateString()}</td><td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100">{o.totalBilled}</td>
-              <td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100"><button className="text-blue-600 underline" onClick={() => void run(() => workOrdersApi.get(o.id))}>Ver</button></td>
+              <td className="px-4 py-2 text-left text-gray-900 dark:text-gray-100"><button className="text-blue-600 underline" disabled={saving} onClick={() => { setEdit(null); void run(() => workOrdersApi.get(o.id)); }}>Ver</button></td>
             </tr>
           ))}
         </tbody>
@@ -143,11 +234,53 @@ export const OrdersPage: React.FC = () => {
             OT {detail.order.number} - {detail.order.statusLabel}
           </h2>
           {detail.customerComplaint && <p className="text-gray-700 dark:text-gray-300">{detail.customerComplaint}</p>}
+          {hasPermission('ORDER_CREATE') && detail.order.status !== 'DELIVERED' && detail.order.status !== 'CANCELLED' && (
+            edit === null ? (
+              <button type="button" className="text-blue-600 underline" onClick={() => { setError(''); setEdit({ original: detail, fields: editFields(detail) }); }}>Editar</button>
+            ) : (
+              <form noValidate onSubmit={(e) => void saveEdit(e)} className="flex flex-wrap gap-2">
+                <label className="text-gray-900 dark:text-gray-100">
+                  Nivel de combustible
+                  <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" maxLength={20} value={edit.fields.fuelLevel} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, fuelLevel: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Motivo de ingreso
+                  <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={edit.fields.customerComplaint} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, customerComplaint: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Diagnóstico inicial
+                  <textarea className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={edit.fields.initialDiagnosis} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, initialDiagnosis: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Notas
+                  <textarea className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={edit.fields.notes} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, notes: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Fecha estimada (ISO 8601 con zona horaria)
+                  <input className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" placeholder="2026-02-01T12:30:00-03:00" value={edit.fields.estimatedDelivery} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, estimatedDelivery: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Descuento
+                  <input type="number" min="0" step="any" className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={edit.fields.discount} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, discount: e.target.value } })} />
+                </label>
+                <label className="text-gray-900 dark:text-gray-100">
+                  Impuesto
+                  <input type="number" min="0" step="any" className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" value={edit.fields.taxRate} onChange={(e) => setEdit({ ...edit, fields: { ...edit.fields, taxRate: e.target.value } })} />
+                </label>
+                <button type="submit" disabled={saving} className="bg-blue-600 text-white rounded px-4 py-2">Guardar cambios</button>
+                <button type="button" disabled={saving} onClick={() => { setEdit(null); setError(''); }}>Cancelar edición</button>
+              </form>
+            )
+          )}
           {hasPermission('ORDER_STATUS') && (
             <div className="flex flex-wrap gap-2">
-              {detail.nextStatuses.map((s) => (
+              {detail.nextStatuses.filter((s) => s !== 'CANCELLED').map((s) => (
                 <button key={s} className="bg-blue-600 text-white rounded px-4 py-2 hover:bg-blue-700" onClick={() => void run(() => workOrdersApi.changeStatus(detail.order.id, s))}>{s}</button>
               ))}
+              {detail.nextStatuses.includes('CANCELLED') && (
+                <button type="button" disabled={saving || detail.paidTotal > 0} title={detail.paidTotal > 0 ? 'No se puede anular una orden con pagos registrados' : undefined} className="bg-red-700 text-white rounded px-4 py-2 disabled:opacity-50" onClick={cancelOrder}>Anular</button>
+              )}
+              {detail.nextStatuses.includes('CANCELLED') && detail.paidTotal > 0 && <p className="text-gray-700 dark:text-gray-300">No se puede anular una orden con pagos registrados.</p>}
             </div>
           )}
           <p className="text-gray-900 dark:text-gray-100">
@@ -298,7 +431,7 @@ export const OrdersPage: React.FC = () => {
                   e.preventDefault();
                   setError('');
                   financeApi.pay(detail.order.id, { methodId: Number(payForm.methodId), amount: Number(payForm.amount), reference: payForm.reference || undefined })
-                    .then((v) => { setPayView(v); setPayForm({ methodId: '', amount: '', reference: '' }); return load(); })
+                    .then((v) => { setPayView(v); setDetail((current) => current && current.order.id === detail.order.id ? { ...current, paidTotal: v.paid } : current); setPayForm({ methodId: '', amount: '', reference: '' }); return load(); })
                     .catch((err) => setError(msg(err)));
                 }}>
                   <select className="border rounded px-3 py-2 dark:bg-gray-800 dark:border-gray-600 dark:text-white" required value={payForm.methodId} onChange={(e) => setPayForm({ ...payForm, methodId: e.target.value })}>

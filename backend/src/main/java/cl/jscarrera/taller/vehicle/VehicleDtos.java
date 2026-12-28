@@ -23,19 +23,20 @@ public final class VehicleDtos {
         @Size(max = 20) String displacement,
         @Size(max = 30) String transmission,
         @Min(0) Integer mileage,
-        String notes
+        String notes,
+        @Size(max = 40) String color
     ) {}
 
     public record Response(
         Long id, Long customerId, String plate, String brand, String model, Integer year, String version,
         String vehicleType, String vin, String engineNumber, String fuel, String displacement,
-        String transmission, int mileage, String notes, boolean active
+        String transmission, int mileage, String notes, boolean active, String color
     ) {
         static Response from(Vehicle v) {
             return new Response(v.getId(), v.getCustomerId(), v.getPlate(), v.getBrand(), v.getModel(),
                 v.getYear() == null ? null : v.getYear().intValue(), v.getVersion(), v.getVehicleType(),
                 v.getVin(), v.getEngineNumber(), v.getFuel(), v.getDisplacement(), v.getTransmission(),
-                v.getMileage(), v.getNotes(), v.isActive());
+                v.getMileage(), v.getNotes(), v.isActive(), v.getColor());
         }
     }
 }

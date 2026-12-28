@@ -24,8 +24,15 @@ export interface Vehicle {
   brand: string;
   model: string;
   year?: number;
+  version?: string;
+  vehicleType?: string;
   vin?: string;
+  engineNumber?: string;
   fuel?: string;
+  displacement?: string;
+  color?: string;
+  transmission?: string;
+  notes?: string;
   mileage: number;
   active: boolean;
 }
@@ -42,6 +49,7 @@ export interface WorkOrderSummary {
   status: WorkOrderStatus;
   statusLabel: string;
   entryAt: string;
+  estimatedDelivery?: string | null;
   totalBilled: number;
 }
 
@@ -76,7 +84,10 @@ export interface WorkOrderMechanic {
 export interface WorkOrderDetail {
   order: WorkOrderSummary;
   entryMileage?: number;
+  fuelLevel?: string | null;
   customerComplaint?: string;
+  initialDiagnosis?: string | null;
+  notes?: string | null;
   discount: number;
   taxRate: number;
   laborTotal: number;
@@ -120,6 +131,8 @@ export const vehiclesApi = {
   list: (q = '', customerId?: number) =>
     api.get<Page<Vehicle>>('/vehicles', { params: { q, customerId, size: 50 } }).then((r) => r.data),
   create: (body: Partial<Vehicle>) => api.post<Vehicle>('/vehicles', body).then((r) => r.data),
+  update: (id: number, body: Partial<Vehicle>) => api.put<Vehicle>(`/vehicles/${id}`, body).then((r) => r.data),
+  setActive: (id: number, value: boolean) => api.patch<Vehicle>(`/vehicles/${id}/active`, null, { params: { value } }).then((r) => r.data),
 };
 
 export interface CatalogItem { id: number; name: string; active: boolean }

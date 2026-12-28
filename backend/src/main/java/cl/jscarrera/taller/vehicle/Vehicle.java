@@ -49,6 +49,9 @@ public class Vehicle {
     @Column(length = 20)
     private String displacement;
 
+    @Column(length = 40)
+    private String color;
+
     @Column(length = 30)
     private String transmission;
 

@@ -79,6 +79,7 @@ public class VehicleService {
         v.setEngineNumber(r.engineNumber());
         v.setFuel(r.fuel());
         v.setDisplacement(r.displacement());
+        v.setColor(r.color());
         v.setTransmission(r.transmission());
         v.setMileage(r.mileage() == null ? v.getMileage() : r.mileage());
         v.setNotes(r.notes());
